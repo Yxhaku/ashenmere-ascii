@@ -1,12 +1,35 @@
-# Ashenmere ASCII
+<p align="center">
+  <img src="src/ashenmere_ascii/assets/ashenmere.svg" width="88" alt="Ashenmere ASCII logo">
+</p>
 
-Convert images, GIFs, and video to ASCII art locally on Windows.
+<h1 align="center">Ashenmere ASCII</h1>
 
-![Ashenmere ASCII at startup, with an animated ASCII ring in the empty preview](docs/screenshots/startup-workspace.png)
+<p align="center"><em>Every frame, a thousand characters.</em></p>
 
-Adjust the character set, colors, crop, and canvas in a live preview. Switch between Original, ASCII, and [Compare](docs/screenshots/compare-workspace.png). Copy a frame as text or export PNG, TXT, GIF, APNG, and MP4. MP4 supports constant or verified variable frame timing, source audio, and optional hardware H.264 encoding.
+<p align="center">Convert images, GIFs, and video to ASCII art locally on Windows.</p>
 
-<img src="docs/screenshots/ascii-workspace.png" width="720" alt="A mountain scene rendered as colored ASCII characters alongside the appearance controls">
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Windows-48484c?style=flat-square&amp;labelColor=242427" alt="Platform: Windows">
+  <img src="https://img.shields.io/badge/runtime-Python%203.15-48484c?style=flat-square&amp;labelColor=242427" alt="Runtime: Python 3.15">
+  <img src="https://img.shields.io/badge/code-GPL--3.0--or--later-48484c?style=flat-square&amp;labelColor=242427" alt="Code license: GPL-3.0-or-later">
+</p>
+
+<p align="center">
+  <a href="#run-from-source-on-windows">Run from source</a> ·
+  <a href="docs/screenshots/compare-workspace.png">Compare view</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="#license">License</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/startup-workspace.png" width="760" alt="Ashenmere ASCII at startup, with an animated ASCII ring in the empty preview">
+</p>
+
+Adjust the character set, colors, crop, and canvas in a live preview. Switch between Original, ASCII, and Compare. Copy a frame as text or export PNG, TXT, GIF, APNG, and MP4. MP4 supports constant or verified variable frame timing, source audio, and optional hardware H.264 encoding.
+
+<p align="center">
+  <img src="docs/screenshots/ascii-workspace.png" width="760" alt="A mountain scene rendered as colored ASCII characters alongside the appearance controls">
+</p>
 
 ## Run from source on Windows
 
