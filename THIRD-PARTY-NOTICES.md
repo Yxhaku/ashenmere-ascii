@@ -30,4 +30,4 @@ Inter Variable 4.001 is copyright 2020 The Inter Project Authors. The bundled co
 
 ## Qt and other runtime dependencies
 
-PySide6 Essentials, Shiboken and Qt Quick are runtime dependencies. The [Qt notices](LICENSES/qt/Qt-NOTICE.txt) and the [LGPL](LICENSES/qt/Qt-LGPL-3.0.txt) and [GPL](LICENSES/qt/Qt-GPL-3.0.txt) license texts are preserved for reference. Qt and the other native dependency binaries are obtained during local setup. The dependencies keep their respective upstream terms.
+PySide6 Essentials, Shiboken and Qt Quick are runtime dependencies. The [Qt notices](docs/third-party/qt/Qt-NOTICE.txt) and the [LGPL](docs/third-party/qt/Qt-LGPL-3.0.txt) and [GPL](docs/third-party/qt/Qt-GPL-3.0.txt) license texts are preserved for reference. Qt and the other native dependency binaries are obtained during local setup. The dependencies keep their respective upstream terms.

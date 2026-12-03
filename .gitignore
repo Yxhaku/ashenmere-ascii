@@ -1,6 +1,9 @@
 /.runtime/
 /dist/
 
+# Original local fixtures used by both historical rendering baselines
+/baseline/sharp-default/*.png
+
 # Python environments, caches and generated packaging files
 /.venv*/
 /.build-venv*/

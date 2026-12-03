@@ -6,7 +6,9 @@
 
 <p align="center">Turn images, GIFs, and video into ASCII art on your own machine.</p>
 
-<p align="center">Created by apextalyn</p>
+<p align="center">Created by <a href="https://github.com/apextalyn">apextalyn</a></p>
+
+[Run from source](#run-from-source-on-windows) · [Contribute](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · [License](#license)
 
 ![Ashenmere ASCII in dark mode, with a mountain scene rendered as colored characters and appearance controls alongside](docs/screenshots/ascii-workspace.png)
 
@@ -16,27 +18,29 @@
 - **See the difference.** Switch between Original, ASCII, and Compare. Zoom in to inspect individual glyphs.
 - **Take it out of the app.** Copy the current frame as text, or export PNG, TXT, GIF, APNG, and MP4. MP4 supports exact CFR or verified source VFR timing and optional source audio. Hardware H.264 encoding is available on supported systems, with software fallback.
 
-![Compare view showing the original mountain scene on the left and the ASCII rendering on the right](docs/screenshots/compare-workspace.png)
-
-*Both screenshots use an original synthetic demo scene.*
+[See the Compare workspace](docs/screenshots/compare-workspace.png). The screenshots use an original synthetic demo scene.
 
 ## Run from source on Windows
 
 1. Install 64-bit CPython 3.15 with the Windows Python Launcher (`py`) and Tcl/Tk. The accepted development environment used Python 3.15.2.
-2. Open the source folder and run `START.bat`. The first run downloads the pinned direct dependencies into `.runtime/app`. Later runs reuse that environment.
+2. Clone and open the project.
+
+   ```powershell
+   git clone https://github.com/apextalyn/ashenmere-ascii.git
+   cd ashenmere-ascii
+   .\START.bat
+   ```
+
+   The first launch installs the pinned direct dependencies into `.runtime/app`. Later launches reuse that environment.
 3. Choose **Open media**, adjust the preview, and select **Export**.
 
-The source launcher uses the native libraries provided by installed Python packages. This repository contains no packaged EXE or DLLs. A Windows candidate passed local technical acceptance. A public Windows package is pending third-party distribution and H.264/AAC patent review. GitHub Actions provides a manual syntax check.
+The source launcher uses the native libraries provided by installed Python packages. A public Windows package is pending third-party distribution and H.264/AAC patent review.
 
 ### Development checks
 
-After the first launch, run the focused tests from the repository root in PowerShell.
+[Source checks](https://github.com/apextalyn/ashenmere-ascii/actions/workflows/windows.yml) cover Python syntax and focused tests on pushes and pull requests to `main`. See [Contributing](CONTRIBUTING.md) to reproduce them locally.
 
-```powershell
-.\tools\python.bat -B -m tools.run_capped --gib 2 --seconds 120 -- .\.runtime\app\Scripts\python.exe -B -m unittest -v tests.test_studio tests.test_acceleration tests.test_cfr tests.test_vfr
-```
-
-[Sharp Default](baseline/sharp-default/README.md) and [Natural v2](baseline/natural-v2/README.md) document the reference settings. Exact pixel comparison requires the recorded fixtures, font, and FreeType version. The original Sharp Default image fixtures are kept separately.
+[Sharp Default](baseline/sharp-default/README.md) and [Natural v2](baseline/natural-v2/README.md) document the reference settings. The historical tests report absent local PNGs as skips. Exact pixel comparison also requires the recorded font and FreeType version.
 
 ## License
 

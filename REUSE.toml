@@ -1,16 +1,22 @@
 version = 1
 
 [[annotations]]
-path = ["src/ashenmere_ascii/*.py", "src/ashenmere_ascii/qml/*.qml", "tests/*.py", "tools/*.py", "tools/*.bat", "START.bat"]
+path = [
+    "src/ashenmere_ascii/*.py",
+    "src/ashenmere_ascii/qml/*.qml",
+    "tests/*.py",
+    "tools/*.py",
+    "tools/*.bat",
+    "tools/requirements-gpu.txt",
+    "START.bat",
+    "requirements.txt",
+    ".gitattributes",
+    ".gitignore",
+    ".github/workflows/*.yml",
+]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 apextalyn"
 SPDX-License-Identifier = "GPL-3.0-or-later"
-
-[[annotations]]
-path = "src/ashenmere_ascii/studio_engine.py"
-precedence = "aggregate"
-SPDX-FileCopyrightText = "2025 cascii contributors (Natural character order)"
-SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = "src/ashenmere_ascii/assets/Inter.ttf"

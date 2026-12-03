@@ -4,6 +4,9 @@ title: Ashenmere ASCII
 type: software
 authors:
   - family-names: apextalyn
+    website: https://github.com/apextalyn
 contact:
   - family-names: apextalyn
+    website: https://github.com/apextalyn
+repository-code: https://github.com/apextalyn/ashenmere-ascii
 license: GPL-3.0-or-later

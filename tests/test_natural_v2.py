@@ -7,12 +7,12 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
-from PIL import Image, features
+from PIL import features
 
 from ashenmere_ascii.studio_engine import Renderer, Settings, font_for, linear_raster, migrate_settings, tone_plan
 from ashenmere_ascii.studio_gpu import Compositor, ExportCompositor
 from ashenmere_ascii.studio_natural import DECODE, LinearRaster
-from tests.test_sharp_baseline import FIXTURES, HistoricalRenderer, digest
+from tests.test_sharp_baseline import FIXTURES, HistoricalRenderer, digest, fixture_rgb
 
 
 MANIFEST = FIXTURES.parent / 'natural-v2' / 'manifest.json'
@@ -28,10 +28,7 @@ class NaturalV2(unittest.TestCase):
         self.assertEqual(new['version'],2)
         for case in new['cases']:
             with self.subTest(input=case['input']):
-                path = FIXTURES/case['input']
-                self.assertEqual(digest(path.read_bytes()),case['input_sha256'])
-                with Image.open(path) as image:
-                    rgb = np.array(image)
+                rgb = fixture_rgb(self, case)
                 renderer = Renderer(Settings(**case['settings']))
                 ids,inks,active = renderer.cells(rgb)
                 rendered = renderer.render(rgb)

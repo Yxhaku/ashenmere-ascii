@@ -7,4 +7,4 @@ The original Ashenmere ASCII source code is free software. You may redistribute 
 
 The source code is distributed in the hope that it will be useful, but without any warranty, including the implied warranties of merchantability and fitness for a particular purpose. See the GNU General Public License for details.
 
-The project artwork and documentation screenshots accompany the source. The code license declaration applies to the original source code. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for materials supplied under their own terms.
+The project artwork and documentation screenshots accompany the source. A separate redistribution license for these resources is unspecified. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for materials supplied under their own terms.

@@ -22,7 +22,11 @@ from .studio_vfr import OutputClock, VideoReader, cancellable_pipe, decode_lead,
 
 RAMPS = {'Detailed': " .`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$", 'Classic': ' .:-=+*#%@', 'Binary': ' 01', 'Blocks': ' ░▒▓█', 'Minimal': ' .+o#@', 'Fine lines': ' .`:,;-_=+|/\\()[]<>x*#%@', 'Dots': ' .:oO@', 'Dense': ' .,:;irsXA253hMHGS#9B&@'}
 # Standard Natural character order, checked against public Cascii defaults.
+# SPDX-SnippetBegin
+# SPDX-SnippetCopyrightText: 2025 cascii contributors
+# SPDX-License-Identifier: MIT
 NATURAL_RAMP = " .'`^,:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+# SPDX-SnippetEnd
 DEFAULT_COLOR_LIFT = .12
 COLORS = ('Original','White','Cyan','Amber','Green','Pink','Ice','Gradient')
 def grid_geometry(width,height,columns,font_ratio):

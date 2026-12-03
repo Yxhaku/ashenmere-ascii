@@ -1,12 +1,35 @@
 name: Ashenmere ASCII source check
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  syntax:
-    runs-on: windows-latest
+  source-check:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: src
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: '3.15'
-      - run: python -m compileall -q src tests tools
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.2'
+      - name: Check Python syntax
+        run: python -m compileall -q src tests tools
+      - name: Install test dependencies
+        run: >-
+          python -m pip install --only-binary=:all: -c requirements.txt
+          numpy opencv-python Pillow imageio-ffmpeg av
+      - name: Run source tests
+        run: >-
+          python -B -m tools.run_capped --gib 2 --seconds 120 -- python -B -m unittest -v
+          tests.test_sharp_baseline
+          tests.test_natural_v2.NaturalV2.test_versioned_baseline
+          tests.test_studio.StudioTests.test_crop_invalid
+          tests.test_studio.StudioTests.test_migration

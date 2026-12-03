@@ -4,6 +4,8 @@ Captured from the accepted Natural Calibrated renderer before the CFR changes. `
 
 Run `tools\python.bat -m unittest -v tests.test_sharp_baseline` from the project root. The input PNGs and expected hashes are fixed. The test compares the current results against those hashes.
 
+The original PNGs are kept outside the public repository. Place any originals you have next to `manifest.json`. Each missing input is reported as a skipped case. All available cases still verify the input SHA-256, and the startup and Auto (sharp) checks run without PNGs.
+
 - Cell IDs are stored as little-endian, row-major int32 bytes. RGB cell colors, active flags and glyph masks use row-major uint8 bytes.
 - Text is UTF-8 with LF line endings. The text hash covers the renderer's exact string, including spaces.
 - Pixel hashes cover the uncompressed RGB or RGBA bytes after final scaling. The test also checks mode and dimensions.

@@ -7,6 +7,10 @@ text, the atlas and final RGB/RGBA bytes. Exact acceptance uses the recorded
 Consolas file and FreeType version. Run `tests.test_natural_v2` under the
 development process-tree guard.
 
+The versioned test reads any available originals from `baseline/sharp-default/`.
+It reports missing PNGs as skipped cases when the recorded font and FreeType
+version are present. The other Natural v2 tests generate their own inputs.
+
 The Sharp Default manifest still describes the historical renderer. Its tests
 apply the original cell-color and raster rules to the shared preparation stage.
 
