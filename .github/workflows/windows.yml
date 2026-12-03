@@ -1,4 +1,4 @@
-name: Ashenmere ASCII source check
+name: Windows source checks
 on:
   push:
     branches: [main]
@@ -28,8 +28,10 @@ jobs:
           numpy opencv-python Pillow imageio-ffmpeg av
       - name: Run source tests
         run: >-
-          python -B -m tools.run_capped --gib 2 --seconds 120 -- python -B -m unittest -v
+          python -B -m tools.run_capped --seconds 120 -- -B -m unittest -v
           tests.test_sharp_baseline
           tests.test_natural_v2.NaturalV2.test_versioned_baseline
           tests.test_studio.StudioTests.test_crop_invalid
           tests.test_studio.StudioTests.test_migration
+          tests.test_studio.StudioTests.test_invalid_project
+          tests.test_studio.StudioTests.test_project_save_keeps_existing_file_on_failure

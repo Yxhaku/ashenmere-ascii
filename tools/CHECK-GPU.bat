@@ -10,13 +10,13 @@ set /p "choice=Set up the optional WebGPU environment and run pixel comparison? 
 setlocal EnableDelayedExpansion
 if /i not "!choice!"=="y" goto end
 endlocal
-call "%~dp0prepare-runtime.bat" gpu tools\requirements-gpu.txt
+call "%~dp0prepare-runtime.bat" gpu requirements.txt
 if errorlevel 1 goto fail
 "%ASHEN_PYTHON%" -m tools.check_gpu >> ".runtime\logs\gpu-report.txt" 2>&1
 if errorlevel 1 goto fail
 set "VRAM_MONITOR="
 where nvidia-smi.exe >nul 2>&1 && set "VRAM_MONITOR=--gpu"
-"%ASHEN_PYTHON%" -m tools.run_capped --gib 2 --seconds 90 %VRAM_MONITOR% -- "%ASHEN_PYTHON%" -m tools.gpu_trial >> ".runtime\logs\gpu-report.txt" 2>&1
+"%ASHEN_PYTHON%" -m tools.run_capped --seconds 90 %VRAM_MONITOR% -- -m tools.gpu_trial >> ".runtime\logs\gpu-report.txt" 2>&1
 if errorlevel 1 goto fail
 type ".runtime\logs\gpu-report.txt"
 

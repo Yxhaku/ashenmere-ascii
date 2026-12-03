@@ -5,6 +5,7 @@ from fractions import Fraction
 import json
 from pathlib import Path
 from queue import Empty, SimpleQueue
+from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from time import monotonic
 import math
@@ -48,16 +49,30 @@ def read_source(kind, path, cancel):
 
 def read_project(path):
     data = json.loads(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(data, dict) or not isinstance(data.get('settings'), dict):
+        raise ValueError('This file does not contain Ashenmere ASCII project settings.')
+    timing = data.get('timing_exact', {})
+    if not isinstance(timing, dict):
+        raise ValueError('Invalid project timing.')
     values = data['settings']
-    for name, value in data.get('timing_exact', {}).items():
-        if name in TIMING_FIELDS:
-            values[name] = rational(value)
+    try:
+        for name in TIMING_FIELDS:
+            if name in timing:
+                values[name] = rational(timing[name])
+    except (ValueError, ZeroDivisionError) as error:
+        raise ValueError(f'Invalid project timing for {name}.') from error
     if data.get('use_source_fps') is True:
         values['fps'] = None
-    settings, notes = migrate_settings(values)
-    if not data.get('source'):
+    try:
+        settings, notes = migrate_settings(values)
+    except (TypeError, OverflowError) as error:
+        raise ValueError('Invalid project settings.') from error
+    source = data.get('source')
+    if not source:
         raise ValueError('Procedural scenes were removed. Open the original media instead.')
-    return data['source'], settings, 'timing_exact' not in data, notes
+    if not isinstance(source, str):
+        raise ValueError('The project source must be a media file path.')
+    return source, settings, 'timing_exact' not in data, notes
 
 
 def write_project(path, kind, source_path, settings, source):
@@ -74,7 +89,10 @@ def write_project(path, kind, source_path, settings, source):
         values[name] = float(values[name])
     data = dict(version=2, kind=kind, source=source_path, settings=values,
                 timing_exact=exact, use_source_fps=settings.fps is None)
-    path.write_text(json.dumps(data, indent=2), encoding='utf-8')
+    with TemporaryDirectory(dir=path.parent) as folder:
+        draft = Path(folder) / 'project.json'
+        draft.write_text(json.dumps(data, indent=2), encoding='utf-8')
+        draft.replace(path)
 
 
 class Session:
@@ -381,7 +399,7 @@ class Session:
         self.progress_text = self.encoder = ''
         self.backend = 'CPU'
         self.export_started = monotonic()
-        self.status = 'Copying ASCII…' if copy else 'Processing…'
+        self.status = 'Copying ASCII…' if copy else 'Exporting…'
 
         def work():
             try:
@@ -403,7 +421,8 @@ class Session:
             except InterruptedError:
                 self.messages.put(('cancel', 'Operation cancelled'))
             except Exception as error:
-                self.messages.put(('error', f'Export failed: {error}'))
+                action = 'copy ASCII' if copy else 'export'
+                self.messages.put(('error', f'Could not {action}: {error}'))
 
         self.worker = Thread(target=work, name='export')
         self.worker.start()

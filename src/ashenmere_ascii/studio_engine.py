@@ -1,4 +1,4 @@
-"""Local ASCII rendering pipeline; no network or external services."""
+"""Decode media, render ASCII, and write exports."""
 from dataclasses import dataclass, fields
 from contextlib import nullcontext
 from fractions import Fraction
@@ -398,6 +398,12 @@ def gif_palette(im):
 def ffmpeg_process(args,log,exe=None,**kwargs):
     return subprocess.Popen([exe or imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y',*args],stdout=subprocess.DEVNULL,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),**kwargs)
 
+def ffmpeg_error_tail(log):
+    log.seek(0, 2)
+    log.seek(max(0, log.tell() - 8000))
+    return log.read().decode('utf-8', 'replace')[-2000:].strip()
+
+
 def wait_ffmpeg(proc,log,cancel):
     while proc.poll() is None:
         if cancel():
@@ -406,7 +412,8 @@ def wait_ffmpeg(proc,log,cancel):
         time.sleep(.05)
     if cancel(): raise InterruptedError('Export cancelled.')
     if proc.returncode:
-        log.seek(0); raise ValueError('FFmpeg: '+log.read().decode('utf-8','replace')[-2000:])
+        detail = ffmpeg_error_tail(log) or f'exit code {proc.returncode}'
+        raise ValueError(f'FFmpeg failed: {detail}')
 
 
 def encode_video(tmp,s,r,timing,frame,progress,cancel,encoder,clock=None):
@@ -440,8 +447,9 @@ def encode_video(tmp,s,r,timing,frame,progress,cancel,encoder,clock=None):
             if cancel(): raise InterruptedError('Export cancelled.') from None
             stop_process(proc)
             if cancel(): raise InterruptedError('Export cancelled.') from None
-            log.seek(0); detail=log.read().decode('utf-8','replace')[-2000:]
-            raise ValueError('FFmpeg closed the video pipe before receiving all frames. '+detail) from None
+            detail=ffmpeg_error_tail(log)
+            message='FFmpeg closed the video pipe before receiving all frames.'
+            raise ValueError(f'{message} {detail}' if detail else message) from None
         except FFmpegError as exc:
             if cancel(): raise InterruptedError('Export cancelled.') from None
             raise ValueError(f'Video encoding failed: {exc}') from exc

@@ -1,9 +1,12 @@
-"""End-to-end tests on generated media files, not built-in demo scenes."""
+"""End-to-end tests using generated media."""
+import json
 import tempfile, unittest
 from pathlib import Path
 from dataclasses import replace
+from unittest.mock import patch
 import numpy as np, cv2
 from PIL import Image
+from ashenmere_ascii.session import read_project, write_project
 from ashenmere_ascii.studio_engine import Settings, Source, Renderer, export, crop_rgb, migrate_settings
 
 
@@ -69,6 +72,32 @@ class StudioTests(unittest.TestCase):
         from dataclasses import asdict
         d=asdict(self.s); d.update(method='Natural',font_size=10,glow=0,zoom=1); s,notes=migrate_settings(d); self.assertEqual(s,self.s); self.assertEqual(notes,[])
         d.update(method='Cinematic',glow=.3); s,notes=migrate_settings(d); self.assertEqual(len(notes),2); self.assertFalse(hasattr(s,'method'))
+    def test_invalid_project(self):
+        project = self.p / 'project.json'
+        for data in ([], {'settings': []}, {'settings': {}, 'timing_exact': []},
+                     {'settings': {}, 'timing_exact': {'fps': '1/0'}},
+                     {'settings': {'width': 'wide'}}, {'settings': {}, 'source': ['source.gif']}):
+            with self.subTest(data=data):
+                project.write_text(json.dumps(data), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'project'):
+                    read_project(project)
+
+    def test_project_save_keeps_existing_file_on_failure(self):
+        project = self.p / 'project.json'
+        source = str(self.media)
+        write_project(project, 'Media', source, self.s, None)
+        previous = project.read_bytes()
+        with patch.object(Path, 'replace', side_effect=PermissionError('file locked')):
+            with self.assertRaises(PermissionError):
+                write_project(project, 'Media', source, replace(self.s, fps=20), None)
+        self.assertEqual(project.read_bytes(), previous)
+        self.assertEqual(set(self.p.iterdir()), {project, self.media})
+        path, settings, legacy, notes = read_project(project)
+        self.assertEqual(path, source)
+        self.assertEqual(settings, self.s)
+        self.assertFalse(legacy)
+        self.assertEqual(notes, [])
+
     def test_removed_demos(self):
         with self.assertRaisesRegex(ValueError,'removed'): Source('Iris')
     def test_ramps_and_tints(self):

@@ -68,12 +68,12 @@ Item {
             }
             Label {
                 Layout.alignment: Qt.AlignHCenter
-                text: "Every frame, a thousand characters."
+                text: "Convert media to ASCII art"
                 font.pixelSize: 13
             }
             Label {
                 Layout.alignment: Qt.AlignHCenter
-                text: "FREE · LOCAL · PRECISE"
+                text: "IMAGES · GIFs · VIDEO"
                 color: "#a39e96"
                 font.pixelSize: 10
                 font.letterSpacing: 0.9

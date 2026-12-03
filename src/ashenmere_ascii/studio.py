@@ -1,12 +1,13 @@
-"""Ashenmere ASCII desktop UI."""
-import json, time, threading, queue, dataclasses, math
+"""Legacy Tk workspace."""
+import time, threading, queue, dataclasses, math
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, colorchooser
 from PIL import Image, ImageTk
-from .studio_engine import Settings, Source, Renderer, export, COLORS, playback_timing, export_timing, crop_bounds, grid_geometry, migrate_settings
+from .studio_engine import Settings, Source, Renderer, export, COLORS, playback_timing, export_timing, crop_bounds, grid_geometry
+from .session import read_project, write_project
 from .studio_timing import rational
 
 from .workspace import (
@@ -354,29 +355,20 @@ class Studio(PreviewRenderer):
     def save_project(self):
         if not self.source: return
         try:
-            s=self.get_settings(); p=filedialog.asksaveasfilename(defaultextension='.json',filetypes=[(f'{APP_NAME} project','*.json')]);
-            if p and self.path and (Path(p).resolve()==Path(self.path).resolve() or (Path(p).exists() and Path(self.path).exists() and Path(p).samefile(self.path))): raise ValueError('Cannot overwrite source media.')
+            s=self.get_settings()
+            p=filedialog.asksaveasfilename(defaultextension='.json',filetypes=[(f'{APP_NAME} project','*.json')])
             if p:
-                settings=dataclasses.asdict(s)
-                if s.fps is None: settings['fps']=min(120,max(1,rational(self.source.source_fps or 24)))
-                exact={name:str(settings[name]) for name in TIMING_FIELDS}
-                for name in TIMING_FIELDS: settings[name]=float(settings[name])
-                Path(p).write_text(json.dumps({'version':2,'kind':self.kind,'source':self.path,'settings':settings,'timing_exact':exact,'use_source_fps':s.fps is None},indent=2),encoding='utf-8')
+                write_project(p,self.kind,self.path,s,self.source)
                 self.status.set('Project saved')
-        except Exception as e: messagebox.showerror('Save failed',str(e))
+        except (OSError,ValueError,tk.TclError) as e: messagebox.showerror('Save failed',str(e))
     def open_project(self):
-        p=filedialog.askopenfilename(filetypes=[(f'{APP_NAME} project','*.json')]);
+        p=filedialog.askopenfilename(filetypes=[(f'{APP_NAME} project','*.json')])
         if p:
             try:
-                d=json.loads(Path(p).read_text(encoding='utf-8')); settings=d['settings']
-                for name,value in d.get('timing_exact',{}).items():
-                    if name in TIMING_FIELDS: settings[name]=rational(value)
-                if d.get('use_source_fps') is True: settings['fps']=None
-                s,notes=migrate_settings(settings)
-                if not d.get('source'): raise ValueError('Procedural scenes were removed. Open the original media instead.')
+                path,settings,legacy,notes=read_project(p)
                 if notes and not messagebox.askokcancel('Project migration','\n'.join(notes)): return
-                self.request_source('Media',d['source'],s,legacy_timing='timing_exact' not in d)
-            except Exception as e: messagebox.showerror('Open failed',str(e))
+                self.request_source('Media',path,settings,legacy_timing=legacy)
+            except (OSError,ValueError,tk.TclError) as e: messagebox.showerror('Open failed',str(e))
     def copy_ascii(self): self.start_export(copy=True)
     def start_export(self,override=None,copy=False):
         if self.worker or not self.source or self.import_job: return

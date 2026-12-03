@@ -1,0 +1,7 @@
+Permission to include Inter's original notice and license text with the font
+
+The SIL Open Font License 1.1, condition 2, permits redistribution of the
+font with its copyright notice and this license as a stand-alone text file.
+The full terms and the original Inter notice are in OFL-1.1.txt in this directory.
+
+The reference describes distribution of the unchanged notice with Inter.

@@ -2,6 +2,8 @@
 
 The Natural character order in src/ashenmere_ascii/studio_engine.py matches the Cascii default. Its copyright and MIT license are reproduced below. [Cascii at the compared revision](https://github.com/cascii/cascii/tree/23fcf9d4c9cc5e345c512e858dc2bae36e487abc)
 
+<!-- REUSE-IgnoreStart -->
+
 MIT License
 
 Copyright (c) 2025 cascii contributors
@@ -23,6 +25,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+<!-- REUSE-IgnoreEnd -->
 
 ## Inter
 

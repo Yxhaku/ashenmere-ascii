@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import time
 
 
@@ -32,11 +33,14 @@ def main():
     parser.add_argument('--seconds', type=int, required=True)
     parser.add_argument('--gpu', action='store_true', help='monitor the NVIDIA adapter with nvidia-smi')
     parser.add_argument('--scratch', type=Path, default=Path('.runtime/tmp'))
-    parser.add_argument('command', nargs=argparse.REMAINDER)
+    parser.add_argument('command', nargs=argparse.REMAINDER,
+                        help='command to run, or Python arguments after --')
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
     if not 1 <= args.gib <= (16 if args.heavy else 8) or args.seconds < 1 or not command:
         parser.error('invalid memory limit, timeout or command')
+    if command[0].startswith('-'):
+        command = [sys.executable, *command]
 
     api = c.WinDLL('kernel32', use_last_error=True)
     api.CreateJobObjectW.argtypes = [c.c_void_p, w.LPCWSTR]

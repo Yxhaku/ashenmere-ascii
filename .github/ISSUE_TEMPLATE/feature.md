@@ -6,8 +6,8 @@ labels: enhancement
 
 ### What are you trying to do?
 
-Describe your workflow and the part that is difficult today.
+Describe your workflow and where you get stuck.
 
 ### What would help?
 
-Describe the desired behavior and include an example if you have one.
+Describe the behavior you want.

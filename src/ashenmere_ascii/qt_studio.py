@@ -177,8 +177,8 @@ class StudioBridge(QObject):
                 self.migrationNeeded.emit('\n'.join(notes))
             else:
                 self.session.request_source(path, settings, legacy)
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            self.session.status = f'Open project failed: {error}'
+        except (OSError, ValueError) as error:
+            self.session.status = f'Could not open project: {error}'
         self.publish()
 
     @Slot(bool)
@@ -196,7 +196,7 @@ class StudioBridge(QObject):
                 write_project(url.toLocalFile(), s.kind, s.path, s.get_settings(), s.source)
                 s.status = 'Project saved'
             except (OSError, ValueError) as error:
-                s.status = f'Save project failed: {error}'
+                s.status = f'Could not save project: {error}'
         self.publish()
 
     @Slot()
@@ -303,5 +303,6 @@ def main():
     engine, bridge = load_window()
     if not engine.rootObjects():
         bridge.shutdown()
+        print('Could not load the Qt Quick workspace. Check the QML errors above.', file=sys.stderr)
         return 1
     return app.exec()
