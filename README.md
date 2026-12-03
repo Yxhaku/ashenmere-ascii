@@ -1,14 +1,12 @@
-<p align="center">
-  <img src="src/ashenmere_ascii/assets/ashenmere.svg" width="72" alt="Ashenmere ASCII mark">
-</p>
+# Ashenmere ASCII
 
-<h1 align="center">Ashenmere ASCII</h1>
+Convert images, GIFs, and video to ASCII art locally on Windows.
 
-<p align="center">Turn images, GIFs, and video into ASCII art on your Windows PC.</p>
-
-![Ashenmere ASCII showing an original mountain scene rendered in color](docs/screenshots/ascii-workspace.png)
+![Ashenmere ASCII at startup, with an animated ASCII ring in the empty preview](docs/screenshots/startup-workspace.png)
 
 Adjust the character set, colors, crop, and canvas in a live preview. Switch between Original, ASCII, and [Compare](docs/screenshots/compare-workspace.png). Copy a frame as text or export PNG, TXT, GIF, APNG, and MP4. MP4 supports constant or verified variable frame timing, source audio, and optional hardware H.264 encoding.
+
+<img src="docs/screenshots/ascii-workspace.png" width="720" alt="A mountain scene rendered as colored ASCII characters alongside the appearance controls">
 
 ## Run from source on Windows
 
@@ -20,7 +18,7 @@ cd ashenmere-ascii
 .\START.bat
 ```
 
-The first run installs the pinned application dependencies in `.runtime/app`. Select **Open media** to load a file. All processing takes place on your machine.
+The first run installs the pinned application dependencies in `.runtime/app`. Select **Open media** to load a file.
 
 See [Contributing](CONTRIBUTING.md) for tests, GPU diagnostics, and local Windows builds. A downloadable Windows package is pending review of third-party distribution terms and codec patents.
 

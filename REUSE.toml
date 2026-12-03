@@ -54,6 +54,7 @@ SPDX-License-Identifier = "CC-BY-4.0"
 path = [
     "docs/screenshots/ascii-workspace.png",
     "docs/screenshots/compare-workspace.png",
+    "docs/screenshots/startup-workspace.png",
     "src/ashenmere_ascii/assets/ashenmere-small.svg",
     "src/ashenmere_ascii/assets/ashenmere.ico",
     "src/ashenmere_ascii/assets/ashenmere.png",
