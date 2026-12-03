@@ -1,0 +1,13 @@
+Ashenmere ASCII uses dynamically linked Qt 6.12 and the PySide6 Essentials
+and Shiboken6 bindings under the GNU Lesser General Public License, version 3.
+Qt and the Qt for Python bindings are copyright The Qt Company Ltd. and
+their contributors. The applicable LGPL and GPL texts are included here.
+
+Corresponding source for this version is available from Qt:
+Qt: https://download.qt.io/archive/qt/6.12/6.12.0/single/
+Qt for Python (PySide6 and Shiboken6): https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v6.12.0
+
+The standalone distribution keeps Qt and the bindings as separate files under
+_internal. Compatible replacements can be installed with the corresponding
+dynamic libraries and QML plugins. The license permits reverse engineering
+for debugging modifications to these libraries.

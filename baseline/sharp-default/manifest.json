@@ -1,0 +1,301 @@
+{
+  "baseline": "Sharp Default / Natural Calibrated",
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.15.2",
+    "architecture": "AMD64",
+    "tcl_tk": "9.0.4",
+    "dependencies": {
+      "numpy": "2.5.5",
+      "opencv-python": "4.14.0.94",
+      "Pillow": "12.3.0",
+      "imageio-ffmpeg": "0.6.0"
+    },
+    "freetype": "2.14.3",
+    "font": {
+      "name": [
+        "Consolas",
+        "Regular"
+      ],
+      "filename": "consola.ttf",
+      "sha256": "cf00b507b3286870cc5064ebd0633c303f70b491a4af25eec2d32df413db0179"
+    },
+    "ffmpeg": {
+      "name": "ffmpeg-win-x86_64-v7.1.exe",
+      "version": "7.1-essentials_build-www.gyan.dev",
+      "sha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3"
+    }
+  },
+  "source_hashes": {
+    ".github/workflows/windows.yml": "2db33c132a1095021431c79ba612cb83ad188c8871805d0d90d69bd8cf1ab120",
+    ".gitignore": "b743c6ca4e54028242acb08f8b355f308a6044c8908a56778805edd1cd8ec455",
+    "BUILD-WINDOWS.bat": "379884e33f8a1012409d33e6efacd7390fff7a47901fdbc53b14b40988de3e28",
+    "CHECK-GPU.bat": "d07c11004b3503e4d2e4f7fe30c36eee7229335b314f15777882402a6e255064",
+    "DEVELOPMENT.md": "c0a4f5d498e82fb771cd66ab97ed2b981328b4ee14fe09943c251c63a82f21b1",
+    "README.md": "96f7bfeb4c919fe03867e28da5078f4421c65e354014a3d4ec2dbdda6570d4e3",
+    "START.bat": "54a79e5a514e6d90ad9e59690769c3406655a32d56423805c5fbe875cf8fd2b6",
+    "benchmark.py": "c02ac5f6c14da1ed9741f91232e173dbf1c1a0eb255024a4d7b36461c2d4fc9f",
+    "check_gpu.py": "3cdf4d44e103134dabbe45a201fbb4d2451c89ed489a65fff95047d436e2e79b",
+    "gpu_trial.py": "a3361ee11d8b9822e4ce46093a7c578e128e79f270f43f226caaf7a18150f860",
+    "requirements.txt": "b2158a9a40919defac76f075442978418b89c36ec3dab70030b9e9165bfb8903",
+    "studio.py": "3d663fd1b87f2c9d38bbcdcb58bd796918f3433caf7fee1f17725da19d3defee",
+    "studio_encoding.py": "762889ceb94c7a6d9376eb47a40d516ec72d1dddb057236c59260843b6e0c0be",
+    "studio_engine.py": "f81aa0a1bf9ad4f021bdb2efbb573f29e41d75c4d6d36de1e742670b0c48a641",
+    "studio_raster.py": "6498d9419fa4e7abcc66d823814e322d5f08d8e60e71bd94fd1c4001e0d0ce16",
+    "test_acceleration.py": "ab4e564567acb48e225e0396c1f811817f05b638c1316a23283bf870b39fb1e2",
+    "test_raster.py": "eed6d6f73e5dddb26e0d2c69e898b244c54fb75bed2b5040820e6fe4cb2be8fc",
+    "test_regressions.py": "270295d69ca6e5f48a913a4bfaf6329fd0dfe46991b71081d7a7b31011827888",
+    "test_studio.py": "d994df6b802e0c9580471d8df4702340550a593ab7ab93299c55c64489e9f3b6",
+    "test_ui.py": "17ebfe2251795e9a17eeadea9851bac5b0b701e5a7d1dfa46e049dd0571e2987"
+  },
+  "startup_settings": {
+    "width": 1440,
+    "height": 720,
+    "fps": 24.0,
+    "seconds": 5,
+    "start": 0,
+    "keep_audio": true,
+    "hardware_encode": false,
+    "ramp": "Detailed",
+    "custom": "",
+    "color": "Original",
+    "background": "#000000",
+    "brightness": 0,
+    "contrast": 1.0,
+    "gamma": 1.0,
+    "saturation": 1.0,
+    "sharpen": 0.0,
+    "invert": false,
+    "transparent": false,
+    "fit": "Contain",
+    "loop": "Repeat",
+    "columns": 200,
+    "font_ratio": 0.7,
+    "luminance": 1,
+    "crop": "",
+    "font": "",
+    "color_lift": 0.12,
+    "gradient_low": "#2544b8",
+    "gradient_high": "#b9f6ff"
+  },
+  "auto_sharp_examples": [
+    [
+      96,
+      64,
+      200,
+      2000,
+      1333
+    ],
+    [
+      52,
+      96,
+      200,
+      2000,
+      3692
+    ],
+    [
+      1920,
+      1080,
+      150,
+      1920,
+      1080
+    ],
+    [
+      3840,
+      2160,
+      200,
+      3840,
+      2160
+    ]
+  ],
+  "cases": [
+    {
+      "input": "calibrated.png",
+      "input_sha256": "2879021d5cac6974e89964142b5e217558ba291917dc5318367beb23179d43e6",
+      "settings": {
+        "width": 283,
+        "height": 191,
+        "fps": 24.0,
+        "seconds": 5,
+        "start": 0,
+        "keep_audio": true,
+        "hardware_encode": false,
+        "ramp": "Detailed",
+        "custom": "",
+        "color": "Original",
+        "background": "#000000",
+        "brightness": 0,
+        "contrast": 1.0,
+        "gamma": 1.0,
+        "saturation": 1.0,
+        "sharpen": 0.0,
+        "invert": false,
+        "transparent": false,
+        "fit": "Contain",
+        "loop": "Repeat",
+        "columns": 28,
+        "font_ratio": 0.7,
+        "luminance": 1,
+        "crop": "",
+        "font": "",
+        "color_lift": 0.12,
+        "gradient_low": "#2544b8",
+        "gradient_high": "#b9f6ff"
+      },
+      "grid_shape": [
+        13,
+        28
+      ],
+      "image_mode": "RGB",
+      "sha256": {
+        "ids_i32le": "47c001fd54f182d04ee8c2aa4c53dd2d94cd04f0dfc74786c89f4abf7aa1bdc0",
+        "colors_u8": "149d4975368de1904b33c92b9987bad16a0154d3309531067b35f8c94fcb8829",
+        "active_u8": "d4e82f6be5b99944f3e12503cd14d59677efa1d9c02e58be2c4777147d7f1969",
+        "atlas_u8": "be5f91ab92b7bb20d559d68e53e42e9851f032186967cd7e2dd83e05a7ce0ad8",
+        "txt_utf8": "cf8af158180824a0b4338c448b9556c374caed159feefb87b4dc4d396802e43c",
+        "pixels_u8": "2eac3c6fbca0f9e2c81578ca687d95064636bb4f87fb4ddeb629aceab5b7d47a"
+      }
+    },
+    {
+      "input": "portrait-crop.png",
+      "input_sha256": "c1e8830d6b64910c9d07aafe51c5bb8b76a8b4a967906d7be20adbb97bb5e029",
+      "settings": {
+        "width": 139,
+        "height": 233,
+        "fps": 24.0,
+        "seconds": 5,
+        "start": 0,
+        "keep_audio": true,
+        "hardware_encode": false,
+        "ramp": "Detailed",
+        "custom": "",
+        "color": "Gradient",
+        "background": "#284260",
+        "brightness": 0.05,
+        "contrast": 1.2,
+        "gamma": 1.15,
+        "saturation": 1.0,
+        "sharpen": 0.0,
+        "invert": false,
+        "transparent": false,
+        "fit": "Cover",
+        "loop": "Repeat",
+        "columns": 24,
+        "font_ratio": 0.7,
+        "luminance": 1,
+        "crop": ".1,.16,.9,.93",
+        "font": "",
+        "color_lift": 0.12,
+        "gradient_low": "#2544b8",
+        "gradient_high": "#b9f6ff"
+      },
+      "grid_shape": [
+        28,
+        24
+      ],
+      "image_mode": "RGB",
+      "sha256": {
+        "ids_i32le": "cf68f0d1ed9344750e037585fca21b16cac2ec049aad7f4f7fc3fb6a8d6a20f8",
+        "colors_u8": "020ddc23e232484295c4f8daee22ce66b739b0653774dee5ae1b6753e0b7136e",
+        "active_u8": "74e5b7202f8d1f1b13c60c427f5114f16a7036fcdfcb7cfad2c8d97f577c453f",
+        "atlas_u8": "8036bafe9291ced42f64dc706c1ed693e33d44b9641a186977f2555a416ee51f",
+        "txt_utf8": "81923ff647260e7b9f6c29b59b31e36edb3f3e362aba95337f33a432f623c451",
+        "pixels_u8": "b3cf2dc68356d39d46bd77e6a9f60cc69772310bc5005488cab16c56ef8d2d2d"
+      }
+    },
+    {
+      "input": "transparent.png",
+      "input_sha256": "289ec12df8d9fee898274a6979b6ea537460a3a94d965a38cdcf3fcd65aae551",
+      "settings": {
+        "width": 257,
+        "height": 167,
+        "fps": 24.0,
+        "seconds": 5,
+        "start": 0,
+        "keep_audio": true,
+        "hardware_encode": false,
+        "ramp": "Detailed",
+        "custom": "",
+        "color": "Cyan",
+        "background": "#000000",
+        "brightness": 0,
+        "contrast": 1.0,
+        "gamma": 1.0,
+        "saturation": 0.8,
+        "sharpen": 0.2,
+        "invert": false,
+        "transparent": true,
+        "fit": "Contain",
+        "loop": "Repeat",
+        "columns": 32,
+        "font_ratio": 0.7,
+        "luminance": 12,
+        "crop": "",
+        "font": "",
+        "color_lift": 0.12,
+        "gradient_low": "#2544b8",
+        "gradient_high": "#b9f6ff"
+      },
+      "grid_shape": [
+        15,
+        32
+      ],
+      "image_mode": "RGBA",
+      "sha256": {
+        "ids_i32le": "17a9c084bcaede9feb0f4cf82dbd4615cd4283a4d1ad6539199905be8dc3196e",
+        "colors_u8": "929ced20eb416ecd25d270443e48d993c40e6652dde7f1b3fe08c890670ad3ea",
+        "active_u8": "cb5e6944988f9f4c405c462c7850582a8b6f31fa41a9471156393a6eb51899f0",
+        "atlas_u8": "753c0fddcf604b5571684ea6964f2e97c37428ced9e25aa2be78191bdf906f9d",
+        "txt_utf8": "72d2c813965c457a256b2313c555cb15402ed96db03f47b487b07d1fe965153e",
+        "pixels_u8": "2bed96fc2a56ed9be998f5542e2b6872248701bbed06eb4521a66e34537a06e5"
+      }
+    },
+    {
+      "input": "custom.png",
+      "input_sha256": "5669149d5b9c71c31cfc28e15da780bc3013654f97403b490a41d003206548e0",
+      "settings": {
+        "width": 201,
+        "height": 143,
+        "fps": 24.0,
+        "seconds": 5,
+        "start": 0,
+        "keep_audio": true,
+        "hardware_encode": false,
+        "ramp": "Detailed",
+        "custom": " .:=o#@",
+        "color": "Original",
+        "background": "#000000",
+        "brightness": 0,
+        "contrast": 1.0,
+        "gamma": 1.0,
+        "saturation": 1.0,
+        "sharpen": 0.0,
+        "invert": true,
+        "transparent": false,
+        "fit": "Contain",
+        "loop": "Repeat",
+        "columns": 22,
+        "font_ratio": 0.7,
+        "luminance": 1,
+        "crop": "",
+        "font": "",
+        "color_lift": 0.2,
+        "gradient_low": "#2544b8",
+        "gradient_high": "#b9f6ff"
+      },
+      "grid_shape": [
+        11,
+        22
+      ],
+      "image_mode": "RGB",
+      "sha256": {
+        "ids_i32le": "d90761df20a8294ad6bf7b851c8a5a14b37f9b2c581dd93498d5375915ae60e3",
+        "colors_u8": "0fa6501b28966bdbb02f295af64b7c97ec0ae6a75167000ae08daa214f162cc9",
+        "active_u8": "ee002a536faa5a7996a7c19d09847f35d8cd5cfed781cca400d9b2bb0b4722e0",
+        "atlas_u8": "e9d4329eb4d3af4b4ab5923be531ffa4258a937e4486e8f3ad4721dfcdb2d079",
+        "txt_utf8": "a6458046c22c6eb777b578597575ccb1c9107e4cc728e58503878db9a2eab566",
+        "pixels_u8": "dfba133a30f5562e08067f04efe06905a575b3790dac0e25c4a69d60af9a0796"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+"""Ashenmere ASCII application."""

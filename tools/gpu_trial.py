@@ -1,0 +1,313 @@
+"""Compare the current Natural Calibrated CPU path with persistent WebGPU."""
+import argparse
+from dataclasses import replace
+from hashlib import sha256
+from pathlib import Path
+from statistics import median
+import tempfile
+from time import perf_counter, sleep
+from unittest.mock import patch
+
+import av
+import numpy as np
+from PIL import ImageTk
+
+from ashenmere_ascii import studio_engine as engine
+from ashenmere_ascii.studio import Studio, sharp_size
+from ashenmere_ascii.studio_engine import Renderer, Settings, Source, export
+from ashenmere_ascii.studio_raster import compose
+from ashenmere_ascii.studio_gpu import Compositor
+
+BACKGROUNDS = [('#000000', False, 'black'), ('#a23c7f', False, 'color'),
+               ('#000000', True, 'alpha')]
+
+
+def ms(start):
+    return (perf_counter() - start) * 1000
+
+
+def metrics(values):
+    return '/'.join(f'{v:.2f}' for v in (median(values), min(values), max(values)))
+
+
+def report(label, values, unit='ms'):
+    cpu, gpu = values
+    gain = (1 - median(gpu) / median(cpu)) * 100
+    print(f'{label}: CPU {metrics(cpu)} GPU {metrics(gpu)} {unit} '
+          f'({gain:+.1f}% less time, median/min/max, n={len(cpu)})', flush=True)
+
+
+def compare_pixels(gpu, photo, video, count):
+    inputs = [(label, path) for label, path in [('photo', photo), ('video', video)] if path]
+    for label, path in inputs or [('synthetic', None)]:
+        source = Source(path=path) if path else None
+        rng = np.random.default_rng(12)
+        try:
+            frame = (source.frame(0) if source else
+                     rng.integers(0, 256, (360, 640, 3), dtype=np.uint8))
+            dims = (source.original_size or frame.shape[1::-1]) if source else (1920, 1080)
+            sizes = [('720p', (1280, 720)), ('FHD', (1920, 1080)),
+                     ('Auto', sharp_size(*dims, Settings().columns)), ('4K', (3840, 2160))]
+            for name, (w, h) in sizes:
+                for bg, alpha, mode in BACKGROUNDS:
+                    renderer = Renderer(Settings(width=w, height=h, background=bg, transparent=alpha))
+                    values = [], []
+                    stages = []
+                    for fn in (compose, gpu):
+                        # Warm pipeline, atlas and CPU caches outside samples.
+                        if source:
+                            frame = source.frame(0)
+                        with patch.object(engine, 'compose', fn):
+                            renderer.render(frame)
+                    for i in range(count):
+                        position = (source.duration * (i + 1) / (count + 1)
+                                    if source and source.duration else 0)
+                        if source:
+                            frame = source.frame(position)
+                        else:
+                            frame = rng.integers(0, 256, (360, 640, 3), dtype=np.uint8)
+                        images = [None, None]
+                        for hardware in (i % 2, 1 - i % 2):
+                            fn = gpu if hardware else compose
+                            with patch.object(engine, 'compose', fn):
+                                start = perf_counter()
+                                images[hardware] = renderer.render(frame)
+                                values[hardware].append(ms(start))
+                            if hardware:
+                                stages.append(gpu.stages)
+                        a, b = images
+                        if (a.mode, a.size, a.tobytes()) != (b.mode, b.size, b.tobytes()):
+                            raise AssertionError(f'{label} {name} {mode}: pixel mismatch')
+                    report(f'render {label} {name} {w}x{h} {mode}', values)
+                    print('  GPU prepare/upload, submit/dispatch/readback, PIL copy, resize (ms):',
+                          '/'.join(f'{median(v):.2f}' for v in zip(*stages)), flush=True)
+        finally:
+            if source:
+                source.close()
+
+
+def compare_preview(gpu, photo, video, count):
+    import tkinter as tk
+
+    root = tk.Tk()
+    root.geometry('1280x800')
+    app = Studio(root)
+    original = app.render_preview
+    instrument = {}
+
+    def worker(*args):
+        start = perf_counter()
+        result = original(*args)
+        instrument['worker'] = ms(start)
+        return result
+
+    photo_image = ImageTk.PhotoImage
+
+    def measured_photo(*args, **kwargs):
+        start = perf_counter()
+        result = photo_image(*args, **kwargs)
+        instrument['Tk'] = ms(start)
+        return result
+
+    app.render_preview = worker
+
+    def until(predicate):
+        deadline = perf_counter() + 10
+        while perf_counter() < deadline:
+            root.update()
+            if predicate():
+                return
+            sleep(.001)
+        raise RuntimeError(app.status.get())
+
+    def draw(action):
+        old = app.photo
+        start = perf_counter()
+        action()
+        until(lambda: app.photo is not old and app.preview_job is None)
+        root.update_idletasks()
+        return ms(start), instrument['worker'], instrument['Tk']
+
+    try:
+        with patch.object(ImageTk, 'PhotoImage', measured_photo):
+            for label, path in [('photo', photo), ('video', video)]:
+                if not path:
+                    continue
+                app.quick_canvas.set('Auto (sharp)')
+                app.auto_canvas = True
+                draw(lambda: app.request_source('Media', str(path)))
+                auto = app.get_settings()
+                print(f'Tk {label}: canvas {app.canvas.winfo_width()}x{app.canvas.winfo_height()}, '
+                      f'Fit, Auto {auto.width}x{auto.height}', flush=True)
+                for name, w, h in [('720p', 1280, 720), ('FHD', 1920, 1080),
+                                   ('Auto', auto.width, auto.height), ('4K', 3840, 2160)]:
+                    for bg, alpha, mode in BACKGROUNDS:
+                        s = replace(auto, width=w, height=h, background=bg, transparent=alpha)
+                        app.quick_canvas.set('Custom')
+                        draw(lambda: app.apply(s))
+                        values = [[], []]
+                        for round_index in range(2):
+                            for hardware in (round_index, 1 - round_index):
+                                with patch.object(engine, 'compose', gpu if hardware else compose):
+                                    draw(app.changed)
+                                    for i in range(count):
+                                        if label == 'video':
+                                            position = (i + 1) * float(app.source.duration) / (count + 1)
+                                            action = lambda: app.scrub(str(position))
+                                        else:
+                                            action = app.changed
+                                        values[hardware].append(draw(action))
+                        report(f'Fit {label} {name} {mode}', [list(zip(*v))[0] for v in values])
+                        print('  CPU/GPU worker, Tk (median ms):',
+                              ' | '.join('/'.join(f'{median(v):.2f}' for v in list(zip(*series))[1:])
+                                         for series in values), flush=True)
+    finally:
+        for job in root.tk.splitlist(root.tk.call('after', 'info')):
+            root.after_cancel(job)
+        app.close()
+        try:
+            until(lambda: not root.winfo_exists())
+        except tk.TclError:
+            pass
+
+
+def decoded_signature(path):
+    digest = sha256()
+    with av.open(str(path)) as container:
+        audio = [(s.codec_context.name, s.duration, s.time_base) for s in container.streams.audio]
+        if not audio:
+            raise AssertionError('test video must export with audio')
+        count = 0
+        container.streams.video[0].codec_context.thread_count = 2
+        for frame in container.decode(video=0):
+            digest.update(str((frame.pts, frame.time_base)).encode())
+            digest.update(frame.to_ndarray(format='rgb24'))
+            count += 1
+        if not count:
+            raise AssertionError('empty video stream')
+    sound = sha256()
+    with av.open(str(path)) as container:
+        for packet in container.demux(audio=0):
+            if packet.size:
+                sound.update(str((packet.pts, packet.duration, packet.time_base)).encode())
+                sound.update(packet)
+    return count, digest.digest(), audio, sound.digest()
+
+
+def compare_export(gpu, video, repeats, seconds, case_names, encoders, adaptive):
+    source = Source(path=video)
+    try:
+        auto = sharp_size(*source.frame(0).shape[1::-1], Settings().columns)
+    finally:
+        source.close()
+    cases = [('720p black', (1280, 720), BACKGROUNDS[0]),
+             ('FHD black', (1920, 1080), BACKGROUNDS[0]),
+             ('FHD color', (1920, 1080), BACKGROUNDS[1]),
+             ('Auto alpha', auto, BACKGROUNDS[2]),
+             ('4K color', (3840, 2160), BACKGROUNDS[1])]
+    if case_names:
+        cases = [case for case in cases if case[0] in case_names]
+        if len(cases) != len(set(case_names)):
+            raise ValueError(f'Unknown export case in {case_names}')
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        for name, (w, h), (bg, alpha, _) in cases:
+            for nvenc in encoders:
+                expected = 'NVIDIA NVENC' if nvenc else 'CPU / libx264'
+                settings = Settings(width=w, height=h, background=bg, transparent=alpha,
+                                    seconds=seconds, fps=None, hardware_encode=nvenc)
+                values = [[], []]
+                render_times = [[], []]
+                disk_peak = 0
+                t0 = perf_counter()
+                for i in range(repeats):
+                    signatures = []
+                    for hardware in (i % 2, 1 - i % 2):
+                        fn = gpu if hardware else compose
+                        elapsed = 0.
+
+                        def timed(*args):
+                            nonlocal elapsed
+                            start = perf_counter()
+                            result = fn(*args)
+                            elapsed += ms(start)
+                            return result
+
+                        output = folder / 'export.mp4'
+                        statuses = []
+
+                        def progress(*_):
+                            nonlocal disk_peak
+                            disk_peak = max(disk_peak, sum(f.stat().st_size for f in folder.rglob('*')
+                                                          if f.is_file()))
+
+                        if adaptive and hardware:
+                            start = perf_counter()
+                            export(output, 'Media', video, settings, 'mp4',
+                                   progress=progress, status=statuses.append)
+                            values[hardware].append(ms(start))
+                            if 'ASCII rendering: WebGPU' not in statuses or 'ASCII rendering: CPU fallback' in statuses:
+                                raise RuntimeError(f'{name}: WebGPU was not used throughout: {statuses}')
+                        else:
+                            with (patch.object(engine, 'compose', timed),
+                                  patch.object(engine, 'should_accelerate', return_value=False)):
+                                start = perf_counter()
+                                export(output, 'Media', video, settings, 'mp4',
+                                       progress=progress, status=statuses.append)
+                                values[hardware].append(ms(start))
+                        progress()
+                        render_times[hardware].append(elapsed)
+                        if statuses[-1] != 'Encoded with ' + expected:
+                            raise RuntimeError(f'{expected}: {statuses}')
+                        signatures.append(decoded_signature(output))
+                        output.unlink()
+                    if signatures[0] != signatures[1]:
+                        raise AssertionError(f'{name} {expected}: decoded pixels or timing differ')
+                report(f'MP4 {name} {expected}', values)
+                if not adaptive:
+                    print(f'  compose CPU/GPU {median(render_times[0]):.1f}/{median(render_times[1]):.1f} ms', flush=True)
+                print(f'  {signatures[0][0]} exact decoded frames and audio packets, sampled output/scratch '
+                      f'{disk_peak / 2**20:.1f} MiB ({ms(t0) / 1000:.1f} s with verification)', flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('media', nargs='?', type=Path, help='optional video')
+    parser.add_argument('--photo', type=Path)
+    parser.add_argument('--frames', type=int, default=8)
+    parser.add_argument('--seconds', type=float, default=2)
+    parser.add_argument('--repeats', type=int, default=3)
+    parser.add_argument('--preview', action='store_true')
+    parser.add_argument('--export', action='store_true')
+    parser.add_argument('--export-case', action='append', default=[])
+    parser.add_argument('--encoder', choices=('both', 'software', 'hardware'), default='both')
+    parser.add_argument('--adaptive', action='store_true', help='time automatic selection and device startup in each MP4 export')
+    parser.add_argument('--skip-render', action='store_true')
+    args = parser.parse_args()
+    if not (2 <= args.frames <= 30 and 2 <= args.repeats <= 6 and .5 <= args.seconds <= 10):
+        parser.error('frames 2–30, repeats 2–6, seconds 0.5–10')
+    if (args.preview and not (args.photo or args.media)) or (args.export and not args.media):
+        parser.error('supply a photo or a video for preview and a video with audio for export')
+    if args.adaptive and not (args.export and args.export_case):
+        parser.error('--adaptive needs --export and a qualified --export-case')
+    needs_gpu = not args.skip_render or args.preview or (args.export and not args.adaptive)
+    gpu = Compositor() if needs_gpu else None
+    if gpu:
+        print('Adapter:', gpu.device.adapter.info, flush=True)
+    try:
+        if not args.skip_render:
+            compare_pixels(gpu, args.photo, args.media, args.frames)
+        if args.preview:
+            compare_preview(gpu, args.photo, args.media, args.frames)
+        if args.export:
+            encoders = {'both': (False, True), 'software': (False,), 'hardware': (True,)}
+            compare_export(gpu, args.media, args.repeats, args.seconds, args.export_case,
+                           encoders[args.encoder], args.adaptive)
+    finally:
+        if gpu:
+            print(f'Peak explicit GPU buffers: {gpu.peak_buffer_bytes / 2**20:.1f} MiB', flush=True)
+            gpu.close()
+
+
+if __name__ == '__main__':
+    main()

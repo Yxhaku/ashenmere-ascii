@@ -1,0 +1,17 @@
+/.runtime/
+/dist/
+
+# Python environments, caches and generated packaging files
+/.venv*/
+/.build-venv*/
+/build/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+*.spec
+
+# Optional local encoder overrides and reports from the old layout
+/ffmpeg
+/ffmpeg.exe
+/gpu-report.txt

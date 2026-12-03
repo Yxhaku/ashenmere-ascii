@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you cite Ashenmere ASCII, please use the software metadata below."
+title: Ashenmere ASCII
+type: software
+authors:
+  - family-names: apextalyn
+contact:
+  - family-names: apextalyn
+license: GPL-3.0-or-later
