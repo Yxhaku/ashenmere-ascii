@@ -6,20 +6,19 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 import time
-import tkinter as tk
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
 
+from ashenmere_ascii import session as media_session
 from ashenmere_ascii import studio_engine as engine
-from ashenmere_ascii.studio import Studio
 from ashenmere_ascii.workspace import sharp_size
 from ashenmere_ascii.studio_encoding import Encoder, probe_hardware
 from ashenmere_ascii.studio_engine import Settings, Source, export
+from .session_support import open_session, poll_until
 from .test_cfr import make_video
-from .test_ui import close_studio
 from .test_vfr import make_vfr
 
 
@@ -186,39 +185,27 @@ class ReliabilityTests(unittest.TestCase):
         self.assertEqual(checks,4)
         self.assert_clean(before)
 
-    def open_studio(self):
-        try: root=tk.Tk()
-        except tk.TclError: self.skipTest('No graphical display')
-        return Studio(root)
-
-    def until(self, app, predicate):
-        deadline=time.monotonic()+5
-        while time.monotonic()<deadline:
-            app.root.update()
-            if predicate(): return
-            time.sleep(.008)
-        self.fail(app.status.get())
-
     def test_close_while_child_is_blocked(self):
-        app=self.open_studio()
-        app.request_source('Media',str(self.source))
-        self.until(app,lambda:app.source is not None)
+        session = open_session(self)
+        session.request_source(str(self.source))
+        poll_until(session, lambda: session.source is not None)
+        session.format = 'MP4'
+        session.refresh()
         children=[]
         def launch(*args,**kwargs):
             p=self.sleeper(stdin=subprocess.PIPE)
             children.append(p)
             return p
         before=set(self.folder.iterdir())
-        with (patch.object(engine,'ffmpeg_process',side_effect=launch),
-              patch('ashenmere_ascii.studio.filedialog.asksaveasfilename',return_value=str(self.target)),
-              patch('ashenmere_ascii.studio.messagebox.askyesno',return_value=True)):
-            app.start_export(override='mp4')
+        with patch.object(engine, 'ffmpeg_process', side_effect=launch):
+            session.start_export(self.target)
             try:
-                self.until(app,lambda:bool(children))
-                task=app.worker
-                close_studio(app)
+                poll_until(session, lambda: bool(children))
+                task = session.worker
+                session.close()
+                poll_until(session, session.finish_close)
                 self.assertFalse(task.is_alive())
-                self.assertTrue(app.cancel.is_set())
+                self.assertTrue(session.export_cancel.is_set())
                 self.assertTrue(children[0].stdin.closed)
             finally:
                 for p in children:
@@ -235,68 +222,72 @@ class ReliabilityTests(unittest.TestCase):
             replace(self.settings,width=a,height=b,columns=columns,font_ratio=ratio).validate()
         self.assertEqual(sharp_size(2050,4096,400,.35),(1822,3640))
         replace(self.settings,width=1822,height=3640,columns=400,font_ratio=.35).validate()
-        app=self.open_studio()
-        self.addCleanup(close_studio,app)
-        portrait=self.folder/'tall.png'
-        Image.new('RGB',(100,1000),'white').save(portrait)
-        app.request_source('Media',str(portrait))
-        self.until(app,lambda:app.crop_frame is not None)
-        self.assertEqual(app.vars['columns'].get(),'200')
-        self.assertTrue(app.export_btn.instate(['disabled']))
-        self.assertIn('Try 163 columns',app.warning.cget('text'))
-        self.assertTrue(app.crop_btn.instate(['!disabled']))
-        app.vars['columns'].set('163')
-        self.until(app,lambda:app.export_btn.instate(['!disabled']))
-        self.assertEqual((app.get_settings().width,app.get_settings().height),(410,4096))
-        app.vars['columns'].set('200')
-        app.set_crop('0,0,1,0.4')
-        self.until(app,lambda:app.export_btn.instate(['!disabled']))
-        self.assertEqual(app.get_settings().columns,200)
-        self.assertEqual((app.get_settings().width,app.get_settings().height),(1024,4096))
+        session = open_session(self)
+        portrait = self.folder / 'tall.png'
+        Image.new('RGB', (100, 1000), 'white').save(portrait)
+        session.request_source(str(portrait))
+        poll_until(session, lambda: session.crop_frame is not None)
+        self.assertEqual(session.settings['columns'], 200)
+        self.assertFalse(session.valid)
+        self.assertIn('Try 163 columns', session.warning)
+        session.edit('columns', '163')
+        self.assertTrue(session.valid)
+        self.assertEqual((session.get_settings().width, session.get_settings().height), (410, 4096))
+        session.edit('columns', '200')
+        session.edit('crop', '0,0,1,0.4')
+        self.assertTrue(session.valid)
+        self.assertEqual(session.get_settings().columns, 200)
+        self.assertEqual((session.get_settings().width, session.get_settings().height), (1024, 4096))
 
     def test_latest_import_and_preview_supersede_running_requests(self):
-        app=self.open_studio()
-        self.addCleanup(close_studio,app)
-        other=self.folder/'other.png'
-        Image.new('RGB',(40,30),'blue').save(other)
-        original=app.read_source
-        started=Event()
-        def read(kind,path,cancel):
-            if path==str(self.source):
+        session = open_session(self)
+        other = self.folder / 'other.png'
+        Image.new('RGB', (40, 30), 'blue').save(other)
+        original = media_session.read_source
+        started = Event()
+        cancelled = Event()
+
+        def read(kind, path, cancel):
+            if path == str(self.source):
                 started.set()
                 for _ in range(100):
-                    if cancel(): raise InterruptedError
+                    if cancel():
+                        cancelled.set()
+                        raise InterruptedError
                     time.sleep(.01)
-            return original(kind,path,cancel)
-        app.read_source=read
-        app.request_source('Media',str(self.source))
-        self.assertTrue(started.wait(1))
-        app.request_source('Media',str(other))
-        self.until(app,lambda:app.path==str(other) and app.photo is not None)
-        np.testing.assert_array_equal(app.crop_frame[0,0],[0,0,255])
+            return original(kind, path, cancel)
 
-        original_preview=app.render_preview
+        with patch.object(media_session, 'read_source', side_effect=read):
+            session.request_source(str(self.source))
+            self.assertTrue(started.wait(1))
+            session.request_source(str(other))
+            poll_until(session, lambda: session.path == str(other) and session.image is not None)
+        self.assertTrue(cancelled.is_set())
+        np.testing.assert_array_equal(session.crop_frame[0, 0], [0, 0, 255])
+
+        original_preview = session.renderer.render_preview
         started.clear()
-        abandoned=[]
-        def preview(src,s,*args):
-            if s.brightness==.1:
+        abandoned = []
+
+        def preview(src, settings, source_time, mode, zoom, viewport, cancel, matte):
+            if settings.brightness == .1:
                 started.set()
-                cancel=args[-1]
                 for _ in range(100):
                     if cancel():
                         abandoned.append(True)
                         raise InterruptedError
                     time.sleep(.01)
-            return original_preview(src,s,*args)
-        app.render_preview=preview
-        app.vars['brightness'].set(.1)
-        self.until(app,started.is_set)
-        old=app.photo
-        app.vars['brightness'].set(.2)
-        app.vars['brightness'].set(.3)
-        self.until(app,lambda:app.photo is not old and app.preview_job is None)
-        self.assertEqual(abandoned,[True])
-        self.assertEqual(app.render_key.brightness,.3)
+            return original_preview(src, settings, source_time, mode, zoom, viewport, cancel, matte)
+
+        with patch.object(session.renderer, 'render_preview', side_effect=preview):
+            session.edit('brightness', .1)
+            poll_until(session, started.is_set)
+            old = session.image
+            session.edit('brightness', .2)
+            session.edit('brightness', .3)
+            poll_until(session, lambda: session.image is not old and session.preview_job is None)
+        self.assertEqual(abandoned, [True])
+        self.assertEqual(session.renderer.render_key.brightness, .3)
 
     def test_animation_seek_cache_preserves_frames_and_limit(self):
         from .test_animation import source_file

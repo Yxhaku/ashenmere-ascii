@@ -35,7 +35,7 @@ A saved project stores your settings and the path to the original media. Keep th
 
 ## Run from source on Windows
 
-Use a standard x64 [CPython](https://www.python.org/downloads/windows/) installation (3.12, 3.13, 3.14, or 3.15) with pip, Tcl/Tk, and the `py` command from the Python install manager or Windows Python Launcher. The first run uses the newest compatible version already installed. Later launches reuse the project's virtual environment. Clone the repository and run the Windows launcher.
+Install Git and standard x64 [CPython](https://www.python.org/downloads/windows/) 3.12–3.15 with pip and the `py` command.
 
 ```powershell
 git clone https://github.com/apextalyn/ashenmere-ascii.git
@@ -43,28 +43,18 @@ cd ashenmere-ascii
 .\START.bat
 ```
 
-The first run installs the pinned application dependencies in `.runtime/app`. If you remove the Python installation used to create that environment, rename `.runtime/app` and run `START.bat` again to create a fresh one. Select **Open media** to load a file.
-
-See [Contributing](CONTRIBUTING.md) for tests, GPU diagnostics, and local Windows builds. A downloadable Windows package is pending review of third-party distribution terms and codec patents.
-
 ## Run from source on Linux
 
-Use a glibc-based x86_64 distribution (glibc 2.34 or newer), Bash, standard CPython 3.12–3.15 with `venv` and pip, and a Wayland or X11 desktop. Qt needs the system display libraries and the renderer needs a monospaced font such as DejaVu Sans Mono. On Debian 13 or Ubuntu 24.04, install the runtime libraries with:
+Use x86_64 Linux with glibc 2.34+, Bash, CPython 3.12–3.15 with `venv` and pip, and a Wayland or X11 desktop. Install the Qt runtime libraries and a monospaced font. Example for Debian 13 or Ubuntu 24.04:
 
 ```bash
-sudo apt install python3-venv fonts-dejavu libegl1 libgl1 libglib2.0-0t64 \
+sudo apt install git python3-venv fonts-dejavu libegl1 libgl1 libglib2.0-0t64 \
   libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libsm6 \
   libwayland-client0 libwayland-cursor0 libwayland-egl1
 git clone https://github.com/apextalyn/ashenmere-ascii.git
 cd ashenmere-ascii
 ./START.sh
 ```
-
-The launcher looks for `python3.15` through `python3.12`, then tries `python3`. It installs the pinned dependencies in `.runtime/app-linux`. If you remove the Python installation it used, rename `.runtime/app-linux` and run `START.sh` again.
-
-Qt normally selects the display backend. Set `QT_QPA_PLATFORM=wayland` for Wayland or `QT_QPA_PLATFORM=xcb` for X11 to select it explicitly. Set `QT_DEBUG_PLUGINS=1` to diagnose plugin errors. On X11, `QT_QUICK_BACKEND=software` can bypass OpenGL driver issues. Keep Qt's default graphics backend on Wayland. Forcing software rendering caused a crash in headless Weston.
-
-Source launch and media export were verified in a Debian 13 x86_64 VM with Xvfb (X11) and Weston (Wayland). CPU encoding was verified for MP4 with sound. The VM had no physical GPU. Hardware H.264 requires an encoder that passes the runtime probe on your system. See [Contributing](CONTRIBUTING.md#linux-tests-and-diagnostics) for the diagnostic command and test setup.
 
 ## License
 

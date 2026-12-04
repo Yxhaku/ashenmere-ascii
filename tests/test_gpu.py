@@ -15,7 +15,7 @@ from ashenmere_ascii import studio_gpu
 from ashenmere_ascii.studio_raster import compose
 from tests.test_sharp_baseline import MANIFEST, digest
 from tests.test_cfr import make_video
-from tests.test_ui import close_studio
+from .session_support import open_session, poll_until
 
 
 class GPUFallback(unittest.TestCase):
@@ -68,16 +68,7 @@ class GPUFallback(unittest.TestCase):
                 backend.close()
         gpu.close.assert_called_once()
 
-    @unittest.skipUnless(find_spec('wgpu'), 'Optional WebGPU environment is unavailable')
     def test_switch_source_then_close_during_gpu_export(self):
-        import tkinter as tk
-        from ashenmere_ascii.studio import Studio
-
-        try:
-            root = tk.Tk()
-        except tk.TclError:
-            self.skipTest('No graphical display')
-        app = Studio(root)
         entered = Event()
         gpu = Mock()
 
@@ -92,46 +83,32 @@ class GPUFallback(unittest.TestCase):
             gpu.side_effect = dispatch
             return gpu
 
-        def until(test):
-            deadline = monotonic() + 4
-            while monotonic() < deadline:
-                root.update()
-                if test():
-                    return
-                sleep(.01)
-            self.fail(app.status.get())
-
-        closed = False
-        with TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            source, next_source = folder / 'source.mp4', folder / 'new.png'
-            output = folder / 'output.mp4'
-            with (patch.object(studio_gpu, 'Compositor', side_effect=open_gpu),
-                  patch.object(engine, 'should_accelerate', return_value=True),
-                  patch('ashenmere_ascii.studio.filedialog.asksaveasfilename', return_value=str(output)),
-                  patch('ashenmere_ascii.studio.messagebox.askyesno', return_value=True)):
-                try:
-                    make_video(source, 24, 12)
-                    Image.new('RGB', (64, 40), 'blue').save(next_source)
-                    output.write_bytes(b'prior export')
-                    app.request_source('Media', str(source))
-                    until(lambda: app.source is not None and app.photo is not None)
-                    app.start_export(override='mp4')
-                    task = app.worker
-                    until(entered.is_set)
-                    app.request_source('Media', str(next_source))
-                    until(lambda: app.path == str(next_source) and app.preview_job is None)
-                    self.assertTrue(task.is_alive())
-                    self.assertFalse(gpu.close.called)
-                    close_studio(app)
-                    closed = True
-                    self.assertFalse(task.is_alive())
-                    gpu.close.assert_called_once()
-                    self.assertEqual(output.read_bytes(), b'prior export')
-                    self.assertEqual(set(folder.iterdir()), {source, next_source, output})
-                finally:
-                    if not closed:
-                        close_studio(app)
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        session = open_session(self)
+        folder = Path(temporary.name)
+        source, next_source = folder / 'source.mp4', folder / 'new.png'
+        output = folder / 'output.mp4'
+        make_video(source, 24, 12)
+        Image.new('RGB', (64, 40), 'blue').save(next_source)
+        output.write_bytes(b'prior export')
+        session.request_source(str(source))
+        poll_until(session, lambda: session.image is not None)
+        with (patch.object(studio_gpu, 'Compositor', side_effect=open_gpu),
+              patch.object(engine, 'should_accelerate', return_value=True)):
+            session.start_export(output)
+            task = session.worker
+            poll_until(session, entered.is_set)
+            session.request_source(str(next_source))
+            poll_until(session, lambda: session.path == str(next_source) and session.image is not None)
+            self.assertTrue(task.is_alive())
+            gpu.close.assert_not_called()
+            session.close()
+            poll_until(session, session.finish_close)
+            self.assertFalse(task.is_alive())
+            gpu.close.assert_called_once()
+        self.assertEqual(output.read_bytes(), b'prior export')
+        self.assertEqual(set(folder.iterdir()), {source, next_source, output})
 
     @staticmethod
     def input():

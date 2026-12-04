@@ -33,4 +33,5 @@ jobs:
           xvfb-run -a -s '-screen 0 1280x900x24'
           bash tools/python.sh -m tools.run_capped --gib 3 --seconds 180 -- -m unittest -v
           tests.test_qt_studio tests.test_cfr tests.test_vfr tests.test_animation
+          tests.test_reliability tests.test_gpu.GPUFallback
           tests.test_sharp_baseline tests.test_natural_v2 tests.test_run_capped

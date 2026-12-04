@@ -84,15 +84,18 @@ def compare_pixels(gpu, photo, video, count):
 
 
 def compare_preview(gpu, photo, video, count):
-    import tkinter as tk
-    from PIL import ImageTk
-    from ashenmere_ascii.studio import Studio
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QGuiApplication
+    from ashenmere_ascii import qt_studio
 
-    root = tk.Tk()
-    root.geometry('1280x800')
-    app = Studio(root)
-    original = app.render_preview
+    app = QGuiApplication.instance() or QGuiApplication([])
+    app.setQuitOnLastWindowClosed(False)
+    qml, bridge = qt_studio.load_window()
+    session = bridge.session
     instrument = {}
+    original = session.renderer.render_preview
+    qt_image = qt_studio.qt_image
+    cpu_paint = Renderer.paint
 
     def worker(*args):
         start = perf_counter()
@@ -100,76 +103,73 @@ def compare_preview(gpu, photo, video, count):
         instrument['worker'] = ms(start)
         return result
 
-    photo_image = ImageTk.PhotoImage
-
-    def measured_photo(*args, **kwargs):
+    def measured_image(image):
         start = perf_counter()
-        result = photo_image(*args, **kwargs)
-        instrument['Tk'] = ms(start)
+        result = qt_image(image)
+        instrument['QImage'] = ms(start)
         return result
-
-    app.render_preview = worker
-    cpu_paint = Renderer.paint
 
     def until(predicate):
         deadline = perf_counter() + 10
         while perf_counter() < deadline:
-            root.update()
+            app.processEvents()
             if predicate():
                 return
             sleep(.001)
-        raise RuntimeError(app.status.get())
+        raise RuntimeError(f'Qt preview timed out: {session.status}; {session.warning}')
 
     def draw(action):
-        old = app.photo
+        old = session.image
         start = perf_counter()
         action()
-        until(lambda: app.photo is not old and app.preview_job is None)
-        root.update_idletasks()
-        return ms(start), instrument['worker'], instrument['Tk']
+        until(lambda: session.image is not None and session.image is not old and session.preview_job is None)
+        return ms(start), instrument['worker'], instrument['QImage']
 
     try:
-        with patch.object(ImageTk, 'PhotoImage', measured_photo):
+        roots = qml.rootObjects()
+        if not roots:
+            raise RuntimeError('Could not load the Qt Quick workspace')
+        roots[0].resize(1280, 800)
+        until(roots[0].isExposed)
+        with (patch.object(qt_studio, 'qt_image', measured_image),
+              patch.object(session.renderer, 'render_preview', worker)):
             for label, path in [('photo', photo), ('video', video)]:
                 if not path:
                     continue
-                app.quick_canvas.set('Auto (sharp)')
-                app.auto_canvas = True
-                draw(lambda: app.request_source('Media', str(path)))
-                auto = app.get_settings()
-                print(f'Tk {label}: canvas {app.canvas.winfo_width()}x{app.canvas.winfo_height()}, '
+                bridge.select('canvas', 'Auto (sharp)')
+                draw(lambda: bridge.openMedia(QUrl.fromLocalFile(str(path.resolve()))))
+                auto = session.get_settings()
+                width, height = session.viewport
+                print(f'Qt Quick {label}: viewport {width}x{height}, '
                       f'Fit, Auto {auto.width}x{auto.height}', flush=True)
                 for name, w, h in [('720p', 1280, 720), ('FHD', 1920, 1080),
                                    ('Auto', auto.width, auto.height), ('4K', 3840, 2160)]:
                     for bg, alpha, mode in BACKGROUNDS:
-                        s = replace(auto, width=w, height=h, background=bg, transparent=alpha)
-                        app.quick_canvas.set('Custom')
-                        draw(lambda: app.apply(s))
+                        settings = replace(auto, width=w, height=h, background=bg, transparent=alpha)
+                        bridge.select('canvas', 'Custom')
+                        session.apply(settings)
                         values = [[], []]
                         for round_index in range(2):
                             for hardware in (round_index, 1 - round_index):
                                 with patch.object(Renderer, 'paint',
                                                   (lambda _, *args: gpu(*args)) if hardware else cpu_paint):
-                                    draw(app.changed)
+                                    draw(session.refresh)
                                     for i in range(count):
                                         if label == 'video':
-                                            position = (i + 1) * float(app.source.duration) / (count + 1)
-                                            action = lambda: app.scrub(str(position))
+                                            position = (i + 1) * float(session.source.duration) / (count + 1)
+                                            values[hardware].append(draw(lambda: bridge.seek(position)))
                                         else:
-                                            action = app.changed
-                                        values[hardware].append(draw(action))
-                        report(f'Fit {label} {name} {mode}', [list(zip(*v))[0] for v in values])
-                        print('  CPU/GPU worker, Tk (median ms):',
+                                            values[hardware].append(draw(session.refresh))
+                        report(f'Qt preview {label} {name} {mode}', [[sample[0] for sample in series]
+                                                                   for series in values])
+                        print('  CPU/GPU worker, QImage conversion (median ms):',
                               ' | '.join('/'.join(f'{median(v):.2f}' for v in list(zip(*series))[1:])
                                          for series in values), flush=True)
     finally:
-        for job in root.tk.splitlist(root.tk.call('after', 'info')):
-            root.after_cancel(job)
-        app.close()
-        try:
-            until(lambda: not root.winfo_exists())
-        except tk.TclError:
-            pass
+        bridge.shutdown()
+        until(lambda: not bridge.timer.isActive())
+        qml.deleteLater()
+        app.processEvents()
 
 
 def decoded_signature(path):

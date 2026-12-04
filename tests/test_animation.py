@@ -6,8 +6,6 @@ import json
 from pathlib import Path
 from struct import pack, unpack
 from tempfile import TemporaryDirectory
-import time
-import tkinter as tk
 import unittest
 from unittest.mock import patch
 from weakref import ref
@@ -16,10 +14,10 @@ from zlib import compress, crc32
 import numpy as np
 from PIL import Image, ImageDraw
 
-from ashenmere_ascii.studio import Studio
+from ashenmere_ascii.session import read_project, write_project
 from ashenmere_ascii.studio_engine import Renderer, Settings, Source, export, gif_palette
+from .session_support import open_session, poll_until
 from .test_studio import fixture
-from .test_ui import close_studio
 from .test_vfr import decoded, resample
 
 DELAYS = [30,110,50,70]
@@ -255,48 +253,36 @@ class AnimationTests(unittest.TestCase):
             self.assertEqual(set(self.folder.iterdir()),files)
 
     def test_preview_output_and_saved_projects(self):
-        try:
-            root=tk.Tk()
-        except tk.TclError:
-            self.skipTest('No graphical display')
-        app=Studio(root)
-        self.addCleanup(close_studio,app)
-        p,images=source_file(self.folder,'apng')
-        app.request_source('Media',str(p))
+        session = open_session(self)
+        path, images = source_file(self.folder, 'apng')
+        session.request_source(str(path))
+        poll_until(session, lambda: session.image is not None)
+        self.assertEqual(session.format, 'APNG')
+        self.assertIn('VFR (source)', session.summary)
+        self.assertIn('0.26 s · 4 frames', session.summary)
+        session.seek(.19)
+        poll_until(session, lambda: session.preview_job is None and session.last_request[1] == 3)
+        np.testing.assert_array_equal(session.crop_frame, np.asarray(images[3]))
+        session.edit('fps', '10')
+        self.assertIn('10 FPS (custom)', session.summary)
+        self.assertIn('0.26 s · 3 frames', session.summary)
+        session.full_source()
+        self.assertIsNone(session.get_settings().fps)
 
-        def until(predicate):
-            end=time.monotonic()+8
-            while time.monotonic()<end:
-                root.update()
-                if predicate():
-                    return
-                time.sleep(.015)
-            self.fail(app.status.get())
-
-        until(lambda: app.crop_frame is not None)
-        self.assertEqual(app.format.get(),'APNG')
-        self.assertIn('0.26 s · VFR (source) · 4 frames',app.timing_summary.cget('text'))
-        app.scrub('.19')
-        until(lambda: app.preview_job is None and app.last_request[1]==3)
-        np.testing.assert_array_equal(app.crop_frame,np.asarray(images[3]))
-        app.vars['fps'].set('10')
-        until(lambda:'10 FPS (custom) · 3 frames' in app.timing_summary.cget('text'))
-        app.source_timing_btn.invoke()
-        self.assertEqual(app.get_settings().fps,None)
-        project=self.folder/'saved.json'
-        with patch('ashenmere_ascii.studio.filedialog.asksaveasfilename',return_value=str(project)):
-            app.save_project()
-        data=json.loads(project.read_text(encoding='utf-8'))
+        project = self.folder / 'saved.json'
+        write_project(project, session.kind, session.path, session.get_settings(), session.source)
+        data = json.loads(project.read_text(encoding='utf-8'))
         self.assertTrue(data['use_source_fps'])
-        self.assertEqual(data['timing_exact']['seconds'],'13/50')
-        app.vars['fps'].set('10')
-        with patch('ashenmere_ascii.studio.filedialog.askopenfilename',return_value=str(project)):
-            app.open_project()
-        until(lambda:app.import_job is None and app.get_settings().fps is None)
-        data.pop('use_source_fps')
-        data.pop('timing_exact')
-        data['settings']['fps']=10
-        project.write_text(json.dumps(data),encoding='utf-8')
-        with patch('ashenmere_ascii.studio.filedialog.askopenfilename',return_value=str(project)):
-            app.open_project()
-        until(lambda:app.import_job is None and app.get_settings().fps==10)
+        self.assertEqual(data['timing_exact']['seconds'], '13/50')
+        for legacy, expected in ((False, None), (True, 10)):
+            if legacy:
+                data.pop('use_source_fps')
+                data.pop('timing_exact')
+                data['settings']['fps'] = 10
+                project.write_text(json.dumps(data), encoding='utf-8')
+            session.edit('fps', '24')
+            source, settings, legacy_timing, notes = read_project(project)
+            self.assertFalse(notes)
+            session.request_source(source, settings, legacy_timing)
+            poll_until(session, lambda: session.import_job is None)
+            self.assertEqual(session.get_settings().fps, expected)

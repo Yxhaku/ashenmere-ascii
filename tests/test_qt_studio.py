@@ -19,6 +19,7 @@ from PySide6.QtTest import QTest
 
 from ashenmere_ascii.qt_studio import load_window
 from .test_cfr import make_video
+from .test_studio import fixture
 from .test_vfr import SOURCE_END, decoded, make_vfr
 
 
@@ -79,6 +80,7 @@ class QtWorkspace(unittest.TestCase):
         self.until(lambda: self.session.path is not None and Path(self.session.path) == path and bool(self.bridge.previewUrl))
 
     def test_photo_workspace_crop_copy_and_export(self):
+        self.assertEqual(self.window.title(), 'Ashenmere ASCII')
         self.assertFalse(self.control('exportButton').isEnabled())
         image = self.folder / 'photo.png'
         Image.new('RGB', (300, 500), '#908070').save(image)
@@ -151,6 +153,38 @@ class QtWorkspace(unittest.TestCase):
         self.control('formatChoice').forceActiveFocus()
         QTest.keyClick(self.window, Qt.Key.Key_Down)
         self.assertEqual(self.session.format, 'TXT')
+
+    def test_gif_timing_auto_canvas_and_format_controls(self):
+        self.load(fixture(self.folder, count=55))
+        self.assertEqual(self.session.format, 'GIF')
+        self.assertEqual(self.session.canvas, 'Auto (sharp)')
+        self.assertIn('2000 × 1000', self.session.summary)
+        self.assertIn('160 × 80 px', self.session.source_info)
+        self.assertIn('5.50 s', self.session.source_info)
+        self.assertNotIn('video_quality', self.bridge.values)
+        self.assertFalse(self.control('hardwareEncoding').isVisible())
+        self.bridge.select('format', 'MP4')
+        self.assertTrue(self.control('hardwareEncoding').isVisible())
+        self.assertFalse(self.session.get_settings().hardware_encode)
+        self.bridge.select('format', 'GIF')
+        self.bridge.select('canvas', 'Original size')
+        for name, value in dict(fps='20', seconds='999', loop='Ping-pong').items():
+            self.bridge.edit(name, value)
+        self.assertIn('20 FPS (custom)', self.session.summary)
+        self.assertIn('218 frames', self.session.summary)
+        self.bridge.fullSource()
+        settings = self.session.get_settings()
+        self.assertEqual((settings.fps, settings.seconds, settings.loop), (None, 5.5, 'Repeat'))
+        self.assertIn('10 FPS (source)', self.session.summary)
+        self.assertIn('55 frames', self.session.summary)
+        self.bridge.select('canvas', 'Full HD (1920 × 1080)')
+        self.assertTrue(self.control('exportButton').isEnabled())
+        self.bridge.select('canvas', 'Auto (sharp)')
+        for columns in (120, 160):
+            self.bridge.edit('columns', columns)
+            self.assertEqual(self.session.get_settings().width, columns * 10)
+        self.bridge.reset()
+        self.assertIn('2000 × 1000', self.session.summary)
 
     def test_import_does_not_replace_active_export_status(self):
         first, second = (self.folder / name for name in ('first.png', 'second.png'))

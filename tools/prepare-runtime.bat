@@ -32,11 +32,11 @@ setlocal
 set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
 set "PYLAUNCHER_ALLOW_INSTALL="
 for %%V in (3.15 3.14 3.13 3.12) do (
-  py -V:%%V -c "import ensurepip, sys, sysconfig, tkinter; sys.exit(not (sysconfig.get_platform() == 'win-amd64' and not sysconfig.get_config_var('Py_GIL_DISABLED')))" >nul 2>&1
+  py -V:%%V -c "import ensurepip, sys, sysconfig; sys.exit(not (sysconfig.get_platform() == 'win-amd64' and not sysconfig.get_config_var('Py_GIL_DISABLED')))" >nul 2>&1
   if not errorlevel 1 (
     py -V:%%V -m venv "%ASHEN_VENV%" || exit /b 1
     exit /b 0
   )
 )
-echo Install standard x64 CPython 3.12, 3.13, 3.14, or 3.15 with pip, Tcl/Tk, and the py command from python.org.
+echo Install standard x64 CPython 3.12, 3.13, 3.14, or 3.15 with pip and the py command from python.org.
 exit /b 1
