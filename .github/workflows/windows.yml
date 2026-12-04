@@ -31,6 +31,8 @@ jobs:
           python -B -m tools.run_capped --seconds 120 -- -B -m unittest -v
           tests.test_sharp_baseline
           tests.test_natural_v2.NaturalV2.test_versioned_baseline
+          tests.test_natural_v2.NaturalV2.test_public_synthetic_baseline
+          tests.test_natural_v2.NaturalV2.test_public_synthetic_pipeline_portable
           tests.test_studio.StudioTests.test_crop_invalid
           tests.test_studio.StudioTests.test_migration
           tests.test_studio.StudioTests.test_invalid_project

@@ -13,7 +13,14 @@ from PIL import Image
 from ashenmere_ascii import studio_engine as engine
 from ashenmere_ascii import studio_gpu
 from ashenmere_ascii.studio_raster import compose
-from tests.test_sharp_baseline import MANIFEST, digest
+from tests.test_sharp_baseline import (
+    MANIFEST,
+    PUBLIC_MANIFEST,
+    HistoricalRenderer,
+    digest,
+    has_recorded_font_and_freetype,
+    public_fixture_rgb,
+)
 from tests.test_cfr import make_video
 from tests.test_ui import close_studio
 
@@ -170,6 +177,28 @@ class WebGPUParity(unittest.TestCase):
                 self.assertEqual(digest(text), case['sha256']['txt_utf8'])
                 self.assertEqual((preview.mode, preview.size, preview.tobytes()),
                                  (cpu.mode, cpu.size, cpu.tobytes()))
+
+    def test_public_synthetic_pixels_ascii_and_fit(self):
+        exact_font = has_recorded_font_and_freetype(PUBLIC_MANIFEST['environment'])
+        for case in PUBLIC_MANIFEST['cases']:
+            with self.subTest(case=case['input']):
+                rgb = public_fixture_rgb(self, case)
+                renderer = HistoricalRenderer(engine.Settings(**case['settings']))
+                size = 203, 119
+                cpu_export = renderer.render(rgb)
+                cpu_preview = renderer.preview(rgb, size, lambda: False)
+                with patch.object(engine, 'compose', self.gpu):
+                    export = renderer.render(rgb)
+                    preview = renderer.preview(rgb, size, lambda: False)
+                    text = renderer.text(rgb).encode('utf-8')
+                self.assertEqual(export.mode, case['image_mode'])
+                self.assertEqual((export.mode, export.size, export.tobytes()),
+                                 (cpu_export.mode, cpu_export.size, cpu_export.tobytes()))
+                self.assertEqual((preview.mode, preview.size, preview.tobytes()),
+                                 (cpu_preview.mode, cpu_preview.size, cpu_preview.tobytes()))
+                self.assertEqual(digest(text), case['sharp_default']['txt_utf8'])
+                if exact_font:
+                    self.assertEqual(digest(export.tobytes()), case['sharp_default']['pixels_u8'])
 
     def test_reused_buffers_with_new_atlas_mode_and_geometry(self):
         rng = np.random.default_rng(827)

@@ -11,7 +11,7 @@ Follow the [Windows setup](README.md#run-from-source-on-windows). Run the comman
 
 For focused tests, replace `discover -v` with `-v` and the module or test name. The Windows Job Object guard defaults to 2 GiB and reports peak commit and scratch-volume use. Use `--gpu` to sample VRAM on NVIDIA. The [project guidelines](AGENTS.md) give the limits for heavier tests.
 
-Desktop tests need a display. NVENC checks require a working NVIDIA encoder. The [Sharp Default](baseline/sharp-default/README.md) and [Natural v2](baseline/natural-v2/README.md) tests report skips when historical fixtures or the recorded font and FreeType version are unavailable. Keep their fixtures and expected hashes fixed.
+Desktop tests need a display. NVENC checks require a working NVIDIA encoder. The [Sharp Default](baseline/sharp-default/README.md) and [Natural v2](baseline/natural-v2/README.md) tests report skips when historical fixtures or the recorded font and FreeType version are unavailable. Keep their fixtures and expected hashes fixed. The [Public Synthetic](baseline/public-synthetic/README.md) baseline provides committed synthetic fixtures that always run locally and in CI.
 
 The [Windows workflow](https://github.com/apextalyn/ashenmere-ascii/actions/workflows/windows.yml) checks Python syntax and runs focused tests on pushes and pull requests to `main`.
 

@@ -9,10 +9,20 @@ from unittest.mock import Mock, patch
 import numpy as np
 from PIL import features
 
+from ashenmere_ascii import studio_engine
 from ashenmere_ascii.studio_engine import Renderer, Settings, font_for, linear_raster, migrate_settings, tone_plan
 from ashenmere_ascii.studio_gpu import Compositor, ExportCompositor
 from ashenmere_ascii.studio_natural import DECODE, LinearRaster
-from tests.test_sharp_baseline import FIXTURES, HistoricalRenderer, digest, fixture_rgb
+from tests.test_sharp_baseline import (
+    FIXTURES,
+    PUBLIC_MANIFEST,
+    HistoricalRenderer,
+    digest,
+    fixture_rgb,
+    has_recorded_font_and_freetype,
+    portable_glyph_atlas,
+    public_fixture_rgb,
+)
 
 
 MANIFEST = FIXTURES.parent / 'natural-v2' / 'manifest.json'
@@ -39,6 +49,53 @@ class NaturalV2(unittest.TestCase):
                     ids_i32le=digest(ids.astype('<i4').tobytes()),colors_u8=digest(inks.tobytes()),
                     active_u8=digest(active.astype('u1').tobytes()),txt_utf8=digest(renderer.text(rgb).encode('utf-8')),
                     atlas_u8=digest(renderer.masks.tobytes()),pixels_u8=digest(rendered.tobytes())),case['sha256'])
+
+    def test_public_synthetic_baseline(self):
+        if not has_recorded_font_and_freetype(PUBLIC_MANIFEST['environment']):
+            self.skipTest('Natural v2 public pixel hashes need the recorded Consolas and FreeType')
+        self.assertEqual(PUBLIC_MANIFEST['version'], 1)
+        for case in PUBLIC_MANIFEST['cases']:
+            with self.subTest(input=case['input']):
+                rgb = public_fixture_rgb(self, case)
+                renderer = Renderer(Settings(**case['settings']))
+                ids, inks, active = renderer.cells(rgb)
+                rendered = renderer.render(rgb)
+                self.assertEqual(list(ids.shape), case['grid_shape'])
+                self.assertEqual(rendered.mode, case['image_mode'])
+                self.assertEqual(rendered.size, (renderer.s.width, renderer.s.height))
+                self.assertEqual(dict(
+                    ids_i32le=digest(ids.astype('<i4').tobytes()),
+                    colors_u8=digest(inks.tobytes()),
+                    active_u8=digest(active.astype('u1').tobytes()),
+                    txt_utf8=digest(renderer.text(rgb).encode('utf-8')),
+                    atlas_u8=digest(renderer.masks.tobytes()),
+                    pixels_u8=digest(rendered.tobytes()),
+                ), case['natural_v2'])
+
+    def test_public_synthetic_pipeline_portable(self):
+        tone_plan.cache_clear()
+        linear_raster.cache_clear()
+        try:
+            with patch.object(studio_engine, 'glyph_atlas', portable_glyph_atlas):
+                for case in PUBLIC_MANIFEST['cases']:
+                    with self.subTest(input=case['input']):
+                        rgb = public_fixture_rgb(self, case)
+                        renderer = Renderer(Settings(**case['settings']))
+                        ids, inks, active = renderer.cells(rgb)
+                        rendered = renderer.render(rgb)
+                        self.assertEqual(list(ids.shape), case['grid_shape'])
+                        self.assertEqual(rendered.mode, case['image_mode'])
+                        self.assertEqual(rendered.size, (renderer.s.width, renderer.s.height))
+                        self.assertEqual(dict(
+                            ids_i32le=digest(ids.astype('<i4').tobytes()),
+                            colors_u8=digest(inks.tobytes()),
+                            active_u8=digest(active.astype('u1').tobytes()),
+                            txt_utf8=digest(renderer.text(rgb).encode('utf-8')),
+                            pixels_u8=digest(rendered.tobytes()),
+                        ), case['portable_natural_v2'])
+        finally:
+            tone_plan.cache_clear()
+            linear_raster.cache_clear()
 
     def test_highlight_response(self):
         r=Renderer(Settings(width=2500,height=2500,columns=250,font_ratio=.8))
