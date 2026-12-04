@@ -27,6 +27,8 @@
 
 Adjust the character set, colors, crop, and canvas in a live preview. Switch between Original, ASCII, and Compare. Copy a frame as text or export PNG, TXT, GIF, APNG, and MP4. MP4 supports constant or verified variable frame timing, source audio, and optional hardware H.264 encoding.
 
+A saved project stores your settings and the path to the original media. Keep the media at that path to reopen the project.
+
 <p align="center">
   <img src="docs/screenshots/ascii-workspace.png" width="760" alt="A mountain scene rendered as colored ASCII characters alongside the appearance controls">
 </p>
@@ -58,9 +60,9 @@ cd ashenmere-ascii
 ./START.sh
 ```
 
-On first launch, the script checks `python3.15` through `python3.12` on `PATH`, then checks `python3` if needed. It downloads pinned wheels into the local pip cache and installs them in `.runtime/app-linux`. Later launches reuse that environment. If its base Python has been removed, rename `.runtime/app-linux` and run the launcher again.
+The launcher looks for `python3.15` through `python3.12`, then tries `python3`. It installs the pinned dependencies in `.runtime/app-linux`. If you remove the Python installation it used, rename `.runtime/app-linux` and run `START.sh` again.
 
-Qt normally selects the display backend. To choose it explicitly, use `QT_QPA_PLATFORM=wayland ./START.sh` on Wayland or `QT_QPA_PLATFORM=xcb ./START.sh` on X11. For plugin load errors, rerun with `QT_DEBUG_PLUGINS=1`. On X11, `QT_QUICK_BACKEND=software` can bypass OpenGL driver issues. On Wayland, use Qt's default graphics backend. Forcing the software backend with client-side decorations crashed in the headless Weston test environment.
+Qt normally selects the display backend. Set `QT_QPA_PLATFORM=wayland` for Wayland or `QT_QPA_PLATFORM=xcb` for X11 to select it explicitly. Set `QT_DEBUG_PLUGINS=1` to diagnose plugin errors. On X11, `QT_QUICK_BACKEND=software` can bypass OpenGL driver issues. Keep Qt's default graphics backend on Wayland. Forcing software rendering caused a crash in headless Weston.
 
 Source launch and media export were verified in a Debian 13 x86_64 VM with Xvfb (X11) and Weston (Wayland). CPU encoding was verified for MP4 with sound. The VM had no physical GPU. Hardware H.264 requires an encoder that passes the runtime probe on your system. See [Contributing](CONTRIBUTING.md#linux-tests-and-diagnostics) for the diagnostic command and test setup.
 

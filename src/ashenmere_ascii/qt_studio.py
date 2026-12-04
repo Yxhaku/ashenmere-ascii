@@ -70,6 +70,7 @@ class StudioBridge(QObject):
             animated=s.animated, hasAudio=s.has_audio, formats=list(s.formats), format=s.format,
             canvas=s.canvas, mode=s.mode, zoom=s.zoom, playing=s.running,
             grid=s.grid, summary=s.summary, warning=s.warning, status=s.status,
+            exportStatus=s.export_status,
             valid=s.valid and not s.busy, busy=s.busy, progress=s.fraction,
             progressText=s.progress_text, encoder=s.encoder, backend=s.backend,
             cancelling=s.busy and s.export_cancel.is_set(),
@@ -170,6 +171,8 @@ class StudioBridge(QObject):
 
     @Slot(QUrl)
     def openProject(self, url):
+        if not url.isLocalFile():
+            return
         try:
             path, settings, legacy, notes = read_project(url.toLocalFile())
             if notes:
@@ -248,7 +251,10 @@ class StudioBridge(QObject):
     @Slot(QUrl)
     def exportTo(self, url):
         if url.isLocalFile():
-            self.session.start_export(url.toLocalFile())
+            try:
+                self.session.start_export(url.toLocalFile())
+            except ValueError as error:
+                self.session.status = f'Could not export: {error}'
             self.publish()
 
     @Slot()
@@ -308,6 +314,6 @@ def main():
     engine, bridge = load_window()
     if not engine.rootObjects():
         bridge.shutdown()
-        print('Could not load the Qt Quick workspace. Check the QML errors above.', file=sys.stderr)
+        print('Could not load the Qt Quick workspace.', file=sys.stderr)
         return 1
     return app.exec()

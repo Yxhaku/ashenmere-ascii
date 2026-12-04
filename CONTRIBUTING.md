@@ -9,7 +9,7 @@ Follow the [Windows setup](README.md#run-from-source-on-windows). Run the comman
 | Build a local Windows app | `.\BUILD-WINDOWS.bat --no-pause` |
 | Check hardware encoders and run the WebGPU comparison | `.\tools\CHECK-GPU.bat` |
 
-For focused tests, replace `discover -v` with `-v` and the module or test name. The Windows Job Object guard defaults to 2 GiB and reports peak commit and scratch-volume use. Use `--gpu` to sample VRAM on NVIDIA. The [project guidelines](AGENTS.md) give the limits for heavier tests.
+For focused tests, use `-m unittest -v` followed by the module or test name. The Windows guard defaults to 2 GiB and reports peak job commit and the drop in free space on the scratch volume. Use `--gpu` to sample NVIDIA VRAM. See the [project guidelines](AGENTS.md) for heavy checks.
 
 Desktop tests need a display. NVENC checks require a working NVIDIA encoder. The [Sharp Default](baseline/sharp-default/README.md) and [Natural v2](baseline/natural-v2/README.md) tests report skips when historical fixtures or the recorded font and FreeType version are unavailable. Keep their fixtures and expected hashes fixed.
 

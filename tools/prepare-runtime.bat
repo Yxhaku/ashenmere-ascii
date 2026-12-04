@@ -17,6 +17,10 @@ if not exist "%ASHEN_PYTHON%" (
   call :create_venv
   if errorlevel 1 exit /b 1
 )
+"%ASHEN_PYTHON%" -m pip --version >nul 2>&1 || (
+  echo Python environment is unavailable. Rename .runtime\%~1 and retry.
+  exit /b 1
+)
 "%ASHEN_PYTHON%" -m pip install --dry-run --no-index --only-binary=:all: -r "%~2" >nul 2>&1 && "%ASHEN_PYTHON%" -m pip check >nul 2>&1 && exit /b 0
 
 "%ASHEN_PYTHON%" -m pip install --only-binary=:all: -r "%~2" || exit /b 1

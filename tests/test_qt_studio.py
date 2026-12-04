@@ -5,8 +5,10 @@ from ctypes import wintypes as w
 from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 import time
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
@@ -150,6 +152,33 @@ class QtWorkspace(unittest.TestCase):
         QTest.keyClick(self.window, Qt.Key.Key_Down)
         self.assertEqual(self.session.format, 'TXT')
 
+    def test_import_does_not_replace_active_export_status(self):
+        first, second = (self.folder / name for name in ('first.png', 'second.png'))
+        for path in (first, second):
+            Image.new('RGB', (160, 120)).save(path)
+        self.load(first)
+        release = Event()
+
+        def wait_for_cancel(path, kind, source, settings, fmt, progress, cancel, position, status):
+            if not release.wait(5) or not cancel():
+                raise AssertionError('Expected export cancellation')
+            raise InterruptedError
+
+        destination = self.folder / 'export.png'
+        status = self.control('exportStatus')
+        with patch('ashenmere_ascii.session.export', wait_for_cancel):
+            self.bridge.exportTo(QUrl.fromLocalFile(str(destination)))
+            try:
+                self.load(second)
+                self.assertEqual(status.property('text'), 'Exporting…')
+                self.bridge.cancel()
+                self.assertEqual(status.property('text'), 'Cancelling…')
+            finally:
+                release.set()
+            self.until(lambda: not self.session.busy)
+        self.assertEqual(self.control('operationStatus').property('text'), 'Export cancelled')
+        self.assertFalse(destination.exists())
+
     def test_cfr_round_trip_preserves_fraction_and_legacy_settings(self):
         video = self.folder / 'cfr.mp4'
         rate = Fraction(30000, 1001)
@@ -232,7 +261,9 @@ class QtWorkspace(unittest.TestCase):
         self.until(lambda: not self.session.busy)
         self.assertEqual(output.read_bytes(), b'previous result')
         self.window.resize(700, 540)
-        self.until(lambda: self.control('outputJump').isVisible())
+        output_jump = self.control('outputJump')
+        self.until(lambda: output_jump.isVisible() and
+                   self.window.width() > output_jump.mapToScene(output_jump.boundingRect().center()).x())
         scroll = self.control('settingsScroll')
         self.click('outputJump')
         self.assertGreater(scroll.property('contentItem').property('contentY'), 0)

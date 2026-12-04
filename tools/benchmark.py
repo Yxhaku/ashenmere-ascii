@@ -1,4 +1,4 @@
-"""Compare the CPU compositor to SourceInfo's exact reference implementation.
+"""Measure the CPU compositor against the pixel reference used in raster tests.
 Usage: python -m tools.benchmark input.mp4 [--frames 20]
 The reported render time includes cell selection and final image scaling, not I/O.
 """

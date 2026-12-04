@@ -10,13 +10,10 @@ from unittest.mock import patch
 
 import av
 import numpy as np
-from PIL import ImageTk
 
 from ashenmere_ascii import studio_engine as engine
-from ashenmere_ascii.studio import Studio
 from ashenmere_ascii.workspace import sharp_size
 from ashenmere_ascii.studio_engine import Renderer, Settings, Source, export
-from ashenmere_ascii.studio_raster import compose
 from ashenmere_ascii.studio_gpu import Compositor
 
 BACKGROUNDS = [('#000000', False, 'black'), ('#a23c7f', False, 'color'),
@@ -54,12 +51,12 @@ def compare_pixels(gpu, photo, video, count):
                     renderer = Renderer(Settings(width=w, height=h, background=bg, transparent=alpha))
                     values = [], []
                     stages = []
-                    for fn in (compose, gpu):
+                    for compositor in (None, gpu):
                         # Warm pipeline, atlas and CPU caches outside samples.
                         if source:
                             frame = source.frame(0)
-                        with patch.object(engine, 'compose', fn):
-                            renderer.render(frame)
+                        renderer.compositor = compositor
+                        renderer.render(frame)
                     for i in range(count):
                         position = (source.duration * (i + 1) / (count + 1)
                                     if source and source.duration else 0)
@@ -69,18 +66,17 @@ def compare_pixels(gpu, photo, video, count):
                             frame = rng.integers(0, 256, (360, 640, 3), dtype=np.uint8)
                         images = [None, None]
                         for hardware in (i % 2, 1 - i % 2):
-                            fn = gpu if hardware else compose
-                            with patch.object(engine, 'compose', fn):
-                                start = perf_counter()
-                                images[hardware] = renderer.render(frame)
-                                values[hardware].append(ms(start))
+                            renderer.compositor = gpu if hardware else None
+                            start = perf_counter()
+                            images[hardware] = renderer.render(frame)
+                            values[hardware].append(ms(start))
                             if hardware:
                                 stages.append(gpu.stages)
                         a, b = images
                         if (a.mode, a.size, a.tobytes()) != (b.mode, b.size, b.tobytes()):
                             raise AssertionError(f'{label} {name} {mode}: pixel mismatch')
                     report(f'render {label} {name} {w}x{h} {mode}', values)
-                    print('  GPU prepare/upload, submit/dispatch/readback, PIL copy, resize (ms):',
+                    print(f'  {count} exact matches. GPU upload, dispatch/readback, copy, resize (ms):',
                           '/'.join(f'{median(v):.2f}' for v in zip(*stages)), flush=True)
         finally:
             if source:
@@ -89,6 +85,8 @@ def compare_pixels(gpu, photo, video, count):
 
 def compare_preview(gpu, photo, video, count):
     import tkinter as tk
+    from PIL import ImageTk
+    from ashenmere_ascii.studio import Studio
 
     root = tk.Tk()
     root.geometry('1280x800')
@@ -111,6 +109,7 @@ def compare_preview(gpu, photo, video, count):
         return result
 
     app.render_preview = worker
+    cpu_paint = Renderer.paint
 
     def until(predicate):
         deadline = perf_counter() + 10
@@ -149,7 +148,8 @@ def compare_preview(gpu, photo, video, count):
                         values = [[], []]
                         for round_index in range(2):
                             for hardware in (round_index, 1 - round_index):
-                                with patch.object(engine, 'compose', gpu if hardware else compose):
+                                with patch.object(Renderer, 'paint',
+                                                  (lambda _, *args: gpu(*args)) if hardware else cpu_paint):
                                     draw(app.changed)
                                     for i in range(count):
                                         if label == 'video':
@@ -196,6 +196,7 @@ def decoded_signature(path):
 
 
 def compare_export(gpu, video, repeats, seconds, case_names, encoders, adaptive):
+    cpu_paint = Renderer.paint
     source = Source(path=video)
     try:
         auto = sharp_size(*source.frame(0).shape[1::-1], Settings().columns)
@@ -224,13 +225,12 @@ def compare_export(gpu, video, repeats, seconds, case_names, encoders, adaptive)
                 for i in range(repeats):
                     signatures = []
                     for hardware in (i % 2, 1 - i % 2):
-                        fn = gpu if hardware else compose
                         elapsed = 0.
 
-                        def timed(*args):
+                        def timed(renderer, *args):
                             nonlocal elapsed
                             start = perf_counter()
-                            result = fn(*args)
+                            result = gpu(*args) if hardware else cpu_paint(renderer, *args)
                             elapsed += ms(start)
                             return result
 
@@ -250,7 +250,7 @@ def compare_export(gpu, video, repeats, seconds, case_names, encoders, adaptive)
                             if 'ASCII rendering: WebGPU' not in statuses or 'ASCII rendering: CPU fallback' in statuses:
                                 raise RuntimeError(f'{name}: WebGPU was not used throughout: {statuses}')
                         else:
-                            with (patch.object(engine, 'compose', timed),
+                            with (patch.object(Renderer, 'paint', timed),
                                   patch.object(engine, 'should_accelerate', return_value=False)):
                                 start = perf_counter()
                                 export(output, 'Media', video, settings, 'mp4',
@@ -294,6 +294,7 @@ def main():
     needs_gpu = not args.skip_render or args.preview or (args.export and not args.adaptive)
     gpu = Compositor() if needs_gpu else None
     if gpu:
+        gpu.linear = True
         print('Adapter:', gpu.device.adapter.info, flush=True)
     try:
         if not args.skip_render:

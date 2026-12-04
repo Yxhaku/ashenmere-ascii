@@ -112,6 +112,7 @@ class Session:
         self.position = self.duration = self.last_position = 0.
         self.t0 = monotonic()
         self.status = ''
+        self.export_status = ''
         self.warning = self.summary = self.grid = self.encoder = ''
         self.valid = False
         self.busy = False
@@ -239,17 +240,17 @@ class Session:
                 self.summary += f' · {rate}\n{timing.duration:.2f} s · {timing.length} frames'
             warnings = []
             if fmt != 'txt' and settings.width / cols < 8:
-                warnings.append(f'{settings.width / cols:.1f} px/char. Choose Auto (sharp) or fewer columns for crisp glyphs.')
+                warnings.append(f'{settings.width / cols:.1f} px per character. Try Auto (sharp) or fewer columns.')
             if settings.transparent and fmt == 'gif':
-                warnings.append('GIF uses hard transparency. APNG preserves soft edges.')
+                warnings.append('Use APNG to keep soft transparent edges.')
             if fmt == 'gif' and timing.length < timing.source.length:
-                warnings.append('GIF uses 10 ms steps. Some short frames are omitted.')
+                warnings.append('GIF timing uses 10 ms steps. Some frames are skipped.')
             if fmt == 'mp4' and (settings.width % 2 or settings.height % 2):
                 warnings.append('MP4 pads odd dimensions by 1 px.')
             if fmt == 'mp4' and self.has_audio and settings.keep_audio and settings.loop == 'Ping-pong':
                 warnings.append('Ping-pong exports without audio.')
             if settings.transparent and fmt == 'mp4':
-                warnings.append('MP4 renders transparency over black.')
+                warnings.append('MP4 fills transparent areas with black.')
             self.warning = ' '.join(warnings)
         except (ValueError, OSError) as error:
             self.warning = str(error)
@@ -262,7 +263,7 @@ class Session:
         self.canvas = 'Auto (sharp)'
         self.apply(settings)
         self.refresh()
-        self.status = 'Default quality restored'
+        self.status = 'Settings reset'
 
     def full_source(self):
         if not self.animated or self.import_job:
@@ -326,7 +327,7 @@ class Session:
         if self.animated and not self.video and not self.valid and self.timing is not None:
             self.format = 'MP4'
             self.refresh()
-        self.status = 'Source loaded'
+        self.status = 'Media ready'
 
     def seek(self, position):
         self.running = False
@@ -399,7 +400,7 @@ class Session:
         self.progress_text = self.encoder = ''
         self.backend = 'CPU'
         self.export_started = monotonic()
-        self.status = 'Copying ASCII…' if copy else 'Exporting…'
+        self.export_status = 'Copying ASCII…' if copy else 'Exporting…'
 
         def work():
             try:
@@ -419,7 +420,7 @@ class Session:
                                  lambda text: self.messages.put(('phase', text)))
                     self.messages.put(('done', f'Saved {out.name} · {out.stat().st_size / 1048576:.2f} MiB'))
             except InterruptedError:
-                self.messages.put(('cancel', 'Operation cancelled'))
+                self.messages.put(('cancel', 'Copy cancelled' if copy else 'Export cancelled'))
             except Exception as error:
                 action = 'copy ASCII' if copy else 'export'
                 self.messages.put(('error', f'Could not {action}: {error}'))
@@ -430,7 +431,7 @@ class Session:
     def request_cancel(self):
         self.export_cancel.set()
         if self.busy:
-            self.status = 'Cancelling…'
+            self.export_status = 'Cancelling…'
 
     def poll_export(self):
         latest = None
@@ -446,7 +447,7 @@ class Session:
                     self.export_started = monotonic()
             elif kind == 'phase':
                 if not self.export_cancel.is_set():
-                    self.status = content
+                    self.export_status = content
                 if content.startswith(('Encoding with ', 'Encoded with ')):
                     self.encoder = content.split(' with ', 1)[1]
                 elif content.startswith('ASCII rendering: '):
@@ -455,6 +456,7 @@ class Session:
                     self.encoder = ''
             else:
                 self.busy = False
+                self.export_status = ''
                 self.status = 'ASCII copied' if kind == 'copy' else content
                 self.fraction = -1.
                 self.progress_text = ''

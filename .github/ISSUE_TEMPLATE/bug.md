@@ -14,4 +14,4 @@ List the steps and settings. If the bug depends on the media, attach a small sam
 
 ### Environment
 
-Include the Ashenmere ASCII commit, Windows and Python versions, and any relevant error message. Remove private details.
+Include the Ashenmere ASCII commit, OS and Python versions, and the error message. Remove private details.

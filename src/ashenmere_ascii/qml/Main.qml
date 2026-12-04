@@ -71,6 +71,7 @@ ApplicationWindow {
     component Caption: Label {
         color: window.smoke
         font.pixelSize: 12
+        textFormat: Text.PlainText
     }
     component SectionTitle: Caption {
         font.weight: Font.DemiBold
@@ -183,7 +184,7 @@ ApplicationWindow {
         Choice {
             objectName: control.key + "Choice"
             Accessible.name: control.label
-            Layout.preferredWidth: Math.min(204, Math.round(control.width * 0.64))
+            Layout.preferredWidth: Math.min(204, Math.round(settingsColumn.width * 0.64))
             Layout.minimumWidth: 100
             model: control.options
             popupMinimumWidth: control.popupMinimumWidth
@@ -368,7 +369,7 @@ ApplicationWindow {
         title: "Cancel and close?"
         modal: true
         standardButtons: Dialog.Yes | Dialog.No
-        Label { text: "An operation is still running." }
+        Label { text: "The current operation will stop." }
         onAccepted: window.beginShutdown()
     }
     Dialog {
@@ -377,7 +378,7 @@ ApplicationWindow {
         title: "Update saved project?"
         modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
-        Label { id: migrationText; width: 380; wrapMode: Text.Wrap }
+        Label { id: migrationText; width: 380; wrapMode: Text.Wrap; textFormat: Text.PlainText }
         onAccepted: studio.confirmMigration(true)
         onRejected: studio.confirmMigration(false)
     }
@@ -480,6 +481,7 @@ ApplicationWindow {
                 Label {
                     Layout.fillWidth: true
                     text: work.loading ? "Opening media…" : work.name
+                    textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                     color: window.ivory
                 }
@@ -695,8 +697,10 @@ ApplicationWindow {
                             Layout.minimumWidth: 0
                             spacing: 2
                             Label {
+                                objectName: "exportStatus"
                                 Layout.fillWidth: true
-                                text: work.status
+                                text: work.exportStatus
+                                textFormat: Text.PlainText
                                 color: window.ivory
                                 elide: Text.ElideRight
                             }
@@ -986,14 +990,26 @@ ApplicationWindow {
             Layout.preferredHeight: 21
             Caption { text: "Natural Engine" }
             Caption {
+                id: operationStatus
                 objectName: "operationStatus"
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 text: work.busy ? "" : work.status
-                color: work.status.includes("failed") ? window.caution : window.smoke
-                ToolTip.visible: statusHover.hovered && truncated
-                ToolTip.text: text
+                color: work.status.startsWith("Could not ") || work.status.startsWith("Import failed:")
+                    ? window.caution : window.smoke
+                ToolTip {
+                    id: statusTip
+                    visible: statusHover.hovered && operationStatus.truncated
+                    delay: 500
+                    text: operationStatus.text
+                    width: Math.min(440, implicitWidth)
+                    contentItem: Label {
+                        text: statusTip.text
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WrapAnywhere
+                    }
+                }
                 HoverHandler { id: statusHover }
             }
             Caption {
