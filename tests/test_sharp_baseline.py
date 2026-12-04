@@ -9,7 +9,7 @@ import unittest
 import numpy as np
 from PIL import Image, features
 
-from ashenmere_ascii.studio import sharp_size, startup_settings
+from ashenmere_ascii.workspace import sharp_size, startup_settings
 from ashenmere_ascii import studio_engine
 from ashenmere_ascii.studio_engine import Renderer, Settings, font_for
 

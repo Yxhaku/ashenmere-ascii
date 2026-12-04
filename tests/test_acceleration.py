@@ -36,7 +36,7 @@ class AccelerationTests(unittest.TestCase):
                 out=export(p/'fallback.mp4','Media',src,s,'mp4',status=messages.append)
             self.assertTrue(out.stat().st_size>100); self.assertTrue(any('unavailable' in m for m in messages))
     def test_quality_options_and_sharp_size(self):
-        from ashenmere_ascii.studio import sharp_size
+        from ashenmere_ascii.workspace import sharp_size
         from ashenmere_ascii.studio_encoding import HARDWARE_OPTIONS
         self.assertEqual(sharp_size(1120,720,200),(2000,1286))
         self.assertEqual(sharp_size(1920,1080,150),(1920,1080))

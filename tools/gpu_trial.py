@@ -13,7 +13,8 @@ import numpy as np
 from PIL import ImageTk
 
 from ashenmere_ascii import studio_engine as engine
-from ashenmere_ascii.studio import Studio, sharp_size
+from ashenmere_ascii.studio import Studio
+from ashenmere_ascii.workspace import sharp_size
 from ashenmere_ascii.studio_engine import Renderer, Settings, Source, export
 from ashenmere_ascii.studio_raster import compose
 from ashenmere_ascii.studio_gpu import Compositor
