@@ -16,8 +16,8 @@
 
 <p align="center">
   Run from source on <a href="#run-from-source-on-windows">Windows</a> or <a href="#run-from-source-on-linux">Linux</a> ·
-  <a href="docs/screenshots/compare-workspace.png">Compare view</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/apextalyn/ashenmere-ascii/issues">Report a bug</a> ·
   <a href="#license">License</a>
 </p>
 
@@ -25,9 +25,11 @@
   <img src="docs/screenshots/startup-workspace.png" width="760" alt="Ashenmere ASCII at startup, with an animated ASCII ring in the empty preview">
 </p>
 
-Adjust the character set, colors, crop, and canvas in a live preview. Switch between Original, ASCII, and Compare. Copy a frame as text or export PNG, TXT, GIF, APNG, and MP4. MP4 supports constant or verified variable frame timing, source audio, and optional hardware H.264 encoding.
+Adjust the character set, colors, crop, and canvas in a live preview. Switch between Original and ASCII, or see both side by side in Compare. Copy a frame as text or export PNG, TXT, GIF, APNG, and MP4. MP4 supports constant or verified variable frame timing, source audio, and optional hardware H.264 encoding.
 
 A saved project stores your settings and the path to the original media. Keep the media at that path to reopen the project.
+
+Run from source using the steps below. Prebuilt binaries are currently unavailable. On first launch, `START.bat` or `START.sh` automatically installs the pinned Python dependencies into a local virtual environment.
 
 <p align="center">
   <img src="docs/screenshots/ascii-workspace.png" width="760" alt="A mountain scene rendered as colored ASCII characters alongside the appearance controls">

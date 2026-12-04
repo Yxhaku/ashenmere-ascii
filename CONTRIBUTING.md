@@ -4,6 +4,13 @@
 
 On Windows, the launcher selects the newest installed standard x64 CPython from 3.15 through 3.12 via `py`. On Linux, it checks `python3.15` through `python3.12`, then `python3`. Launchers install pinned dependencies on first use and reuse the environment. If its base Python was removed or the environment is unavailable, rename `.runtime/app` (Windows) or `.runtime/app-linux` (Linux) and rerun the launcher. See the [README](README.md) for platform requirements.
 
+## Code map
+
+- [`qt_studio.py`](src/ashenmere_ascii/qt_studio.py) connects the Python app to the Qt Quick interface in [`qml/`](src/ashenmere_ascii/qml/).
+- [`session.py`](src/ashenmere_ascii/session.py) manages preview and export jobs and reads and writes project JSON.
+- [`studio_engine.py`](src/ashenmere_ascii/studio_engine.py) handles media input, ASCII rendering, and export. The adjacent `studio_*` modules cover rasterization, color calibration, acceleration, animation, timing, and encoding.
+- [`tests/`](tests/) contains automated checks. [`tools/`](tools/) contains development launchers, build tools, and diagnostics.
+
 ## Windows tests and diagnostics
 
 Run these commands from the repository root in PowerShell.
@@ -17,7 +24,9 @@ Run these commands from the repository root in PowerShell.
 
 For focused tests, use `-m unittest -v` followed by the module or test name. The Windows guard defaults to 2 GiB and reports peak job commit and the drop in free space on the scratch volume. Use `--gpu` to sample NVIDIA VRAM. See the [project guidelines](AGENTS.md) for heavy checks.
 
-Desktop tests need a display. NVENC checks require a working NVIDIA encoder. The [Sharp Default](baseline/sharp-default/README.md) and [Natural v2](baseline/natural-v2/README.md) tests report skips when historical fixtures or the recorded font and FreeType version are unavailable. Keep their fixtures and expected hashes fixed.
+Sharp Default startup and Auto (sharp) checks, generated-input rendering tests, project JSON checks, and media timing and export tests run without the private historical PNGs. The [Sharp Default](baseline/sharp-default/README.md) and [Natural v2](baseline/natural-v2/README.md) historical comparisons report skips when required PNGs or the recorded font and FreeType version are unavailable. Keep their fixtures and expected hashes fixed.
+
+Desktop tests need a display. NVENC checks require a working NVIDIA encoder.
 
 The [Windows](https://github.com/apextalyn/ashenmere-ascii/actions/workflows/windows.yml) and [Linux](https://github.com/apextalyn/ashenmere-ascii/actions/workflows/linux.yml) workflows run focused checks on pushes and pull requests to `main`.
 
@@ -49,4 +58,9 @@ For a timed Qt Quick preview comparison, run `-m tools.gpu_trial --skip-render -
 
 ## Submit changes
 
-Use [Issues](https://github.com/apextalyn/ashenmere-ascii/issues) for bugs and feature requests and the [private reporting form](SECURITY.md) for vulnerabilities. Keep pull requests focused and include your test results and relevant skips. Use concise Conventional Commits in English. Share media you have permission to publish and document the source and license of any new third-party material.
+1. Fork the repository on GitHub and clone your fork.
+2. Create a branch from `main` for your change.
+3. Make the change and run the relevant checks above.
+4. Push the branch to your fork and open a pull request against `apextalyn/ashenmere-ascii:main`. Keep it focused and include your test results and relevant skips.
+
+Use [Issues](https://github.com/apextalyn/ashenmere-ascii/issues) for bugs and feature requests and the [private reporting form](SECURITY.md) for vulnerabilities. Use concise Conventional Commits in English. Share media you have permission to publish and document the source and license of any new third-party material.
