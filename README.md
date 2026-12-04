@@ -31,6 +31,10 @@ Adjust the character set, colors, crop, and canvas in a live preview. Switch bet
   <img src="docs/screenshots/ascii-workspace.png" width="760" alt="A mountain scene rendered as colored ASCII characters alongside the appearance controls">
 </p>
 
+## Download
+
+Prebuilt Windows x64 packages are not published yet (pending review of third-party distribution terms and codec patents). Please [run from source](#run-from-source-on-windows) in the meantime. When available, releases will be published on the [Releases page](https://github.com/apextalyn/ashenmere-ascii/releases). Maintainers: see [Releasing](docs/RELEASING.md).
+
 ## Run from source on Windows
 
 Install 64-bit [Python 3.15](https://www.python.org/downloads/windows/) with the Windows Python Launcher (`py`) and Tcl/Tk. Clone the repository and run the Windows launcher.
@@ -43,7 +47,7 @@ cd ashenmere-ascii
 
 The first run installs the pinned application dependencies in `.runtime/app`. Select **Open media** to load a file.
 
-See [Contributing](CONTRIBUTING.md) for tests, GPU diagnostics, and local Windows builds. A downloadable Windows package is pending review of third-party distribution terms and codec patents.
+See [Contributing](CONTRIBUTING.md) for tests, GPU diagnostics, and local Windows builds.
 
 ## License
 
