@@ -288,9 +288,9 @@ class QtWorkspace(unittest.TestCase):
         brand = self.control('emptyBrand')
         open_media = self.control('emptyOpenMedia')
         self.window.resize(700, 500)
-        self.until(lambda: self.window.width() == 700 and brand.height() < 400)
-        self.assertGreaterEqual(ring.mapToItem(brand, 0, 0).y(), 0)
-        self.assertLessEqual(open_media.mapToItem(brand, 0, open_media.height()).y(), brand.height())
+        self.until(lambda: self.window.width() == 700 and brand.height() < 400
+                   and ring.mapToItem(brand, 0, 0).y() >= 0
+                   and open_media.mapToItem(brand, 0, open_media.height()).y() <= brand.height())
         chrome = self.window.property('chrome')
         if chrome:
             original_read_motion = chrome.read_motion
@@ -307,7 +307,11 @@ class QtWorkspace(unittest.TestCase):
 
         initial = artwork._phase
         self.until(lambda: artwork._phase != initial)
-        self.window.showMinimized()
+        if self.app.platformName() in ('xcb', 'wayland'):
+            # Hiding works without a window manager or a minimize notification.
+            self.window.hide()
+        else:
+            self.window.showMinimized()
         self.until(lambda: not artwork.property('animating'))
         paused = artwork._phase
         QTest.qWait(110)

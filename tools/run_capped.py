@@ -1,10 +1,11 @@
-"""Run a Windows development command inside a memory-capped process tree."""
+"""Run a development command with memory, timeout and scratch-space limits."""
 import argparse
 import ctypes as c
 from ctypes import wintypes as w
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -42,6 +43,12 @@ def main():
     if command[0].startswith('-'):
         command = [sys.executable, *command]
 
+    if sys.platform not in ('win32', 'linux'):
+        parser.error('the guard supports Windows and Linux')
+    return run(args, command)
+
+
+def windows_job(limit):
     api = c.WinDLL('kernel32', use_last_error=True)
     api.CreateJobObjectW.argtypes = [c.c_void_p, w.LPCWSTR]
     api.CreateJobObjectW.restype = w.HANDLE
@@ -63,33 +70,89 @@ def main():
         checked(api.GlobalMemoryStatusEx(c.byref(state)))
         return state
 
-    mib = 1024**2
-    args.scratch.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, TEMP=str(args.scratch.resolve()), TMP=str(args.scratch.resolve()))
     limits = Extended()
     limits.basic.flags = 0x200 | 0x2000  # JOB_MEMORY | KILL_ON_JOB_CLOSE
-    limits.job_limit = args.gib * 1024**3
-    state = memory()
-    if state.load >= 85 or state.available - limits.job_limit < state.total * .10:
-        parser.error('insufficient physical RAM headroom')
+    limits.job_limit = limit
     job = checked(api.CreateJobObjectW(None, None))
     checked(api.SetInformationJobObject(job, 9, c.byref(limits), c.sizeof(limits)))
     # Joining before launching Python also captures the Windows venv redirector
     # and every descendant, with no create/assign race.
     checked(api.AssignProcessToJobObject(job, api.GetCurrentProcess()))
 
-    peak_ram = state.load
+    def peak_commit(_):
+        checked(api.QueryInformationJobObject(job, 9, c.byref(limits), c.sizeof(limits), None))
+        return limits.peak_job
+
+    def host_memory():
+        state = memory()
+        return state.total, state.available
+
+    return host_memory, peak_commit, lambda _: checked(api.TerminateJobObject(job, 124))
+
+
+def linux_memory():
+    info = dict(line.split(':', 1) for line in Path('/proc/meminfo').read_text().splitlines())
+    return tuple(int(info[key].split()[0]) * 1024 for key in ('MemTotal', 'MemAvailable'))
+
+
+def linux_group_rss(group):
+    pages = 0
+    for entry in Path('/proc').iterdir():
+        if entry.name.isdecimal():
+            try:
+                # The command name can contain spaces and closing parentheses.
+                fields = (entry / 'stat').read_bytes().rsplit(b')', 1)[1].split()
+                if int(fields[2]) == group:
+                    pages += int(fields[21])
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                pass
+    return pages * os.sysconf('SC_PAGE_SIZE')
+
+
+def kill_group(group):
+    try:
+        os.killpg(group, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def interrupt(signum, _frame):
+    raise KeyboardInterrupt(signal.Signals(signum).name)
+
+
+def run(args, command):
+    linux = sys.platform == 'linux'
+    mib = 1024**2
+    limit = args.gib * 1024**3
+    if linux:
+        memory, group_memory, terminate = linux_memory, linux_group_rss, kill_group
+    else:
+        memory, group_memory, terminate = windows_job(limit)
+    total, available = memory()
+    peak_ram = 100 * (total - available) / total
+    if peak_ram >= 85 or available - limit < total * .10:
+        print('Guard: insufficient physical RAM headroom', file=sys.stderr)
+        return 2
+    args.scratch.mkdir(parents=True, exist_ok=True)
+    scratch = str(args.scratch.resolve())
+    env = dict(os.environ, TEMP=scratch, TMP=scratch, TMPDIR=scratch)
+    peak_job = 0
     peak_gpu = 0
     first_gpu = 0
     initial_free = min_free = shutil.disk_usage(args.scratch).free
     smi = ['nvidia-smi', '--query-gpu=memory.used,memory.total', '--format=csv,noheader,nounits']
     next_gpu = 0
 
-    def sample(now):
-        nonlocal peak_ram, peak_gpu, first_gpu, next_gpu, min_free
-        peak_ram = max(peak_ram, memory().load)
+    def sample(now, proc=None):
+        nonlocal peak_ram, peak_job, peak_gpu, first_gpu, next_gpu, min_free
+        total, available = memory()
+        peak_ram = max(peak_ram, 100 * (total - available) / total)
         if peak_ram >= 85:
             raise RuntimeError('system RAM reached 85%')
+        if linux and proc is not None:
+            peak_job = max(peak_job, group_memory(proc.pid))
+            if peak_job >= limit:
+                raise RuntimeError('process group reached its sampled RSS limit')
         min_free = min(min_free, shutil.disk_usage(args.scratch).free)
         if min_free < 2048 * mib:
             raise RuntimeError('less than 2 GiB free on the scratch volume')
@@ -103,31 +166,45 @@ def main():
                 raise RuntimeError('adapter VRAM reached 90%')
 
     def summary():
-        checked(api.QueryInformationJobObject(job, 9, c.byref(limits), c.sizeof(limits), None))
-        print(f'Guard: peak job commit {limits.peak_job / mib:.0f} MiB, system RAM {peak_ram}%, '
+        metric = 'sampled process-group RSS' if linux else 'job commit'
+        peak = peak_job if linux else group_memory(None)
+        print(f'Guard: peak {metric} {peak / mib:.0f} MiB, system RAM {peak_ram:.1f}%, '
               f'scratch-volume free-space drop {(initial_free - min_free) / mib:.0f} MiB'
               + (f', adapter VRAM {first_gpu} -> {peak_gpu} MiB (sampled)' if args.gpu else ''), flush=True)
 
-    print(f'Guard: {args.gib} GiB job limit, {args.seconds}s timeout', flush=True)
+    metric = 'sampled process-group RSS' if linux else 'job memory'
+    print(f'Guard: {args.gib} GiB {metric} limit, {args.seconds}s timeout', flush=True)
+    proc = None
+    if linux:
+        previous_term = signal.signal(signal.SIGTERM, interrupt)
     try:
         sample(time.monotonic())
         deadline = time.monotonic() + args.seconds
-        proc = subprocess.Popen(command, env=env)
+        proc = subprocess.Popen(command, env=env, start_new_session=linux)
         while proc.poll() is None:
             now = time.monotonic()
             if now >= deadline:
                 raise TimeoutError('time limit exceeded')
-            sample(now)
+            sample(now, proc)
             time.sleep(.1)
         summary()
         return proc.returncode
-    except (RuntimeError, TimeoutError, subprocess.SubprocessError, OSError) as exc:
+    except (KeyboardInterrupt, RuntimeError, subprocess.SubprocessError, OSError) as exc:
         print(f'Guard stopped the diagnostic tree: {exc}', flush=True)
         try:
             summary()
         finally:
-            checked(api.TerminateJobObject(job, 124))
+            if not linux:
+                terminate(None)
         return 124
+    finally:
+        if linux:
+            try:
+                if proc is not None:
+                    terminate(proc.pid)
+                    proc.wait()
+            finally:
+                signal.signal(signal.SIGTERM, previous_term)
 
 
 if __name__ == '__main__':

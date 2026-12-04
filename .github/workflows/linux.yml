@@ -1,0 +1,36 @@
+name: Linux source checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install Qt display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-dejavu libegl1 libgl1 libglib2.0-0t64 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libsm6 xauth xvfb
+      - name: Check launcher syntax
+        run: bash -n START.sh && bash -n tools/python.sh
+      - name: Run Qt Quick and media tests under X11
+        env:
+          QT_QPA_PLATFORM: xcb
+          QT_QUICK_BACKEND: software
+        run: >-
+          xvfb-run -a -s '-screen 0 1280x900x24'
+          bash tools/python.sh -m tools.run_capped --gib 3 --seconds 180 -- -m unittest -v
+          tests.test_qt_studio tests.test_cfr tests.test_vfr tests.test_animation
+          tests.test_sharp_baseline tests.test_natural_v2 tests.test_run_capped

@@ -393,8 +393,8 @@ ApplicationWindow {
         MenuSeparator {}
         MenuItem { text: "Reset settings"; onTriggered: studio.reset() }
     }
-    Shortcut { sequence: StandardKey.Open; onActivated: mediaDialog.open() }
-    Shortcut { sequence: StandardKey.Save; enabled: work.loaded && !work.loading; onActivated: saveDialog.open() }
+    Shortcut { sequences: [StandardKey.Open]; onActivated: mediaDialog.open() }
+    Shortcut { sequences: [StandardKey.Save]; enabled: work.loaded && !work.loading; onActivated: saveDialog.open() }
 
     ColumnLayout {
         anchors.fill: parent
@@ -726,6 +726,7 @@ ApplicationWindow {
                         value: Math.max(0, work.progress)
                         background: Rectangle { radius: 2.5; color: window.ash }
                         contentItem: Item {
+                            id: progressTrack
                             clip: true
                             Rectangle {
                                 visible: !exportProgress.indeterminate
@@ -747,8 +748,8 @@ ApplicationWindow {
                                 NumberAnimation on x {
                                     running: exportProgress.visible && exportProgress.indeterminate
                                     loops: Animation.Infinite
-                                    from: -parent.width * 0.22
-                                    to: parent.width
+                                    from: -progressTrack.width * 0.22
+                                    to: progressTrack.width
                                     duration: 1100
                                 }
                             }

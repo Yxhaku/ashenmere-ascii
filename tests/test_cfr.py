@@ -104,7 +104,7 @@ class CFRTests(unittest.TestCase):
         path=self.folder/'late-video.mp4'
         ffmpeg('-y','-itsoffset','0.32','-f','lavfi','-i','testsrc2=size=160x90:rate=25:duration=1.6',
                '-f','lavfi','-i','anoisesrc=sample_rate=48000:seed=455:duration=2.1',
-               '-threads','2','-c:v','libx264','-c:a','aac','-b:a','192k',path)
+               '-fps_mode','passthrough','-threads','2','-c:v','libx264','-c:a','aac','-b:a','192k',path)
         origin=packet_timing(path)[0][0]
         self.assertEqual(origin,Fraction(8,25))
         out=export(self.folder/'late-video-out.mp4','Media',path,self.settings(path),'mp4')

@@ -272,7 +272,8 @@ class StudioBridge(QObject):
 
 
 def load_window():
-    QtQuickControls2.QQuickStyle.setStyle('Basic')
+    if QtQuickControls2.QQuickStyle.name() != 'Basic':
+        QtQuickControls2.QQuickStyle.setStyle('Basic')
     font_id = QFontDatabase.addApplicationFont(str(ROOT / 'assets' / 'Inter.ttf'))
     engine = QQmlApplicationEngine()
     images = LiveImages()
@@ -282,7 +283,9 @@ def load_window():
     if sys.platform == 'win32' and QGuiApplication.platformName() == 'windows':
         from .window_chrome import WindowChrome
         chrome = WindowChrome(QGuiApplication.instance(), engine)
-    properties = {'studio': bridge, 'chrome': chrome}
+    properties = {'studio': bridge}
+    if chrome is not None:
+        properties['chrome'] = chrome
     if font_id >= 0:
         properties['interfaceFont'] = QFontDatabase.applicationFontFamilies(font_id)[0]
     engine.setInitialProperties(properties)
@@ -298,6 +301,8 @@ def load_window():
 def main():
     app = QGuiApplication()
     app.setApplicationName(APP_NAME)
+    if sys.platform == 'linux':
+        app.setDesktopFileName('ashenmere-ascii')
     app.setWindowIcon(QIcon(str(ROOT / 'assets' / 'ashenmere.ico')))
     app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
     engine, bridge = load_window()
