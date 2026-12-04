@@ -106,7 +106,7 @@ def main():
         checked(api.QueryInformationJobObject(job, 9, c.byref(limits), c.sizeof(limits), None))
         print(f'Guard: peak job commit {limits.peak_job / mib:.0f} MiB, system RAM {peak_ram}%, '
               f'scratch-volume free-space drop {(initial_free - min_free) / mib:.0f} MiB'
-              + (f', adapter VRAM {first_gpu} → {peak_gpu} MiB (sampled)' if args.gpu else ''), flush=True)
+              + (f', adapter VRAM {first_gpu} -> {peak_gpu} MiB (sampled)' if args.gpu else ''), flush=True)
 
     print(f'Guard: {args.gib} GiB job limit, {args.seconds}s timeout', flush=True)
     try:

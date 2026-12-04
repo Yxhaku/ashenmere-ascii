@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows-48484c?style=flat-square&amp;labelColor=242427" alt="Platform: Windows">
-  <img src="https://img.shields.io/badge/runtime-Python%203.15-48484c?style=flat-square&amp;labelColor=242427" alt="Runtime: Python 3.15">
+  <img src="https://img.shields.io/badge/runtime-Python%203.12%20to%203.15-48484c?style=flat-square&amp;labelColor=242427" alt="Runtime: Python 3.12 to 3.15">
   <img src="https://img.shields.io/badge/code-GPL--3.0--or--later-48484c?style=flat-square&amp;labelColor=242427" alt="Code license: GPL-3.0-or-later">
 </p>
 
@@ -33,7 +33,7 @@ Adjust the character set, colors, crop, and canvas in a live preview. Switch bet
 
 ## Run from source on Windows
 
-Install 64-bit [Python 3.15](https://www.python.org/downloads/windows/) with the Windows Python Launcher (`py`) and Tcl/Tk. Clone the repository and run the Windows launcher.
+Use a standard x64 [CPython](https://www.python.org/downloads/windows/) installation (3.12, 3.13, 3.14, or 3.15) with pip, Tcl/Tk, and the `py` command from the Python install manager or Windows Python Launcher. The first run uses the newest compatible version already installed. Later launches reuse the project's virtual environment. Clone the repository and run the Windows launcher.
 
 ```powershell
 git clone https://github.com/apextalyn/ashenmere-ascii.git
@@ -41,7 +41,7 @@ cd ashenmere-ascii
 .\START.bat
 ```
 
-The first run installs the pinned application dependencies in `.runtime/app`. Select **Open media** to load a file.
+The first run installs the pinned application dependencies in `.runtime/app`. If you remove the Python installation used to create that environment, rename `.runtime/app` and run `START.bat` again to create a fresh one. Select **Open media** to load a file.
 
 See [Contributing](CONTRIBUTING.md) for tests, GPU diagnostics, and local Windows builds. A downloadable Windows package is pending review of third-party distribution terms and codec patents.
 

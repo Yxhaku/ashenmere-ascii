@@ -14,14 +14,25 @@ set "TMP=%TEMP%"
 
 if not exist "%TEMP%\." mkdir "%TEMP%" || exit /b 1
 if not exist "%ASHEN_PYTHON%" (
-  py -3.15 -m venv "%ASHEN_VENV%"
-  if errorlevel 1 (
-    echo Install Python 3.15 ^(64-bit^) with Tcl/Tk and the Python Launcher from python.org.
-    exit /b 1
-  )
+  call :create_venv
+  if errorlevel 1 exit /b 1
 )
 "%ASHEN_PYTHON%" -m pip install --dry-run --no-index --only-binary=:all: -r "%~2" >nul 2>&1 && "%ASHEN_PYTHON%" -m pip check >nul 2>&1 && exit /b 0
 
 "%ASHEN_PYTHON%" -m pip install --only-binary=:all: -r "%~2" || exit /b 1
 "%ASHEN_PYTHON%" -m pip check || exit /b 1
 exit /b 0
+
+:create_venv
+setlocal
+set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
+set "PYLAUNCHER_ALLOW_INSTALL="
+for %%V in (3.15 3.14 3.13 3.12) do (
+  py -V:%%V -c "import ensurepip, sys, sysconfig, tkinter; sys.exit(not (sysconfig.get_platform() == 'win-amd64' and not sysconfig.get_config_var('Py_GIL_DISABLED')))" >nul 2>&1
+  if not errorlevel 1 (
+    py -V:%%V -m venv "%ASHEN_VENV%" || exit /b 1
+    exit /b 0
+  )
+)
+echo Install standard x64 CPython 3.12, 3.13, 3.14, or 3.15 with pip, Tcl/Tk, and the py command from python.org.
+exit /b 1
