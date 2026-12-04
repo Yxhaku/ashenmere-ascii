@@ -22,22 +22,27 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/startup-workspace.png" width="760" alt="Ashenmere ASCII at startup, with an animated ASCII ring in the empty preview">
+  <img src="docs/screenshots/blue-marble-compare.png" width="760" alt="The Blue Marble in Ashenmere’s Compare view, with the original photograph on the left and colored ASCII on the right">
+</p>
+<p align="center">
+  <img src="docs/screenshots/blue-marble-detail.png" width="360" alt="Detail from the exported ASCII PNG at its original pixel size">
+  <br>
+  <em>Compare view and a 1:1 export detail. Photograph: <a href="https://science.nasa.gov/resource/the-blue-marble/">NASA Johnson Space Center, Apollo 17</a>.</em>
 </p>
 
 Adjust the character set, colors, crop, and canvas in a live preview. Switch between Original and ASCII, or see both side by side in Compare. Copy a frame as text or export PNG, TXT, GIF, APNG, and MP4. MP4 supports constant or verified variable frame timing, source audio, and optional hardware H.264 encoding.
 
-A saved project stores your settings and the path to the original media. Keep the media at that path to reopen the project.
+A saved project stores your settings, export format, and the path to the original media. Keep the media at that path to reopen the project.
 
-Run from source using the steps below. Prebuilt binaries are currently unavailable. On first launch, `START.bat` or `START.sh` automatically installs the pinned Python dependencies into a local virtual environment.
-
-<p align="center">
-  <img src="docs/screenshots/ascii-workspace.png" width="760" alt="A mountain scene rendered as colored ASCII characters alongside the appearance controls">
-</p>
+Prebuilt binaries are currently unavailable. The first launch needs internet access to install the pinned Python dependencies into a local virtual environment. Once installed, the app runs and converts media offline.
 
 ## Run from source on Windows
 
-Install Git and standard x64 [CPython](https://www.python.org/downloads/windows/) 3.12–3.15 with pip and the `py` command.
+1. Install standard x64 [CPython](https://www.python.org/downloads/windows/) 3.12–3.15 with pip and the `py` command.
+2. [Download the source ZIP](https://github.com/apextalyn/ashenmere-ascii/archive/refs/heads/main.zip) and extract it.
+3. Open the extracted folder and double-click `START.bat`.
+
+If you already use Git, you can clone the repository instead.
 
 ```powershell
 git clone https://github.com/apextalyn/ashenmere-ascii.git
@@ -50,13 +55,16 @@ cd ashenmere-ascii
 Use x86_64 Linux with glibc 2.34+, Bash, CPython 3.12–3.15 with `venv` and pip, and a Wayland or X11 desktop. Install the Qt runtime libraries and a monospaced font. Example for Debian 13 or Ubuntu 24.04:
 
 ```bash
-sudo apt install git python3-venv fonts-dejavu libegl1 libgl1 libglib2.0-0t64 \
+sudo apt install python3-venv fonts-dejavu libegl1 libgl1 libglib2.0-0t64 \
   libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libsm6 \
   libwayland-client0 libwayland-cursor0 libwayland-egl1
-git clone https://github.com/apextalyn/ashenmere-ascii.git
-cd ashenmere-ascii
-./START.sh
 ```
+
+Extract the [source ZIP](https://github.com/apextalyn/ashenmere-ascii/archive/refs/heads/main.zip) or clone the repository with Git. Open a terminal in the source folder and run `bash START.sh`.
+
+<p align="center">
+  <img src="docs/screenshots/startup-workspace.png" width="560" alt="Ashenmere ASCII at startup, with an animated ASCII ring in the empty preview">
+</p>
 
 ## License
 

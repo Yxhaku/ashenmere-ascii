@@ -270,19 +270,27 @@ class AnimationTests(unittest.TestCase):
         self.assertIsNone(session.get_settings().fps)
 
         project = self.folder / 'saved.json'
-        write_project(project, session.kind, session.path, session.get_settings(), session.source)
+        session.format = 'GIF'
+        session.refresh()
+        self.assertTrue(session.valid)
+        write_project(project, session.kind, session.path, session.get_settings(), session.source, session.format)
         data = json.loads(project.read_text(encoding='utf-8'))
         self.assertTrue(data['use_source_fps'])
         self.assertEqual(data['timing_exact']['seconds'], '13/50')
+        self.assertEqual(data['export_format'], 'GIF')
         for legacy, expected in ((False, None), (True, 10)):
             if legacy:
+                data['version'] = 1
+                data.pop('export_format')
                 data.pop('use_source_fps')
                 data.pop('timing_exact')
                 data['settings']['fps'] = 10
                 project.write_text(json.dumps(data), encoding='utf-8')
             session.edit('fps', '24')
-            source, settings, legacy_timing, notes = read_project(project)
+            source, settings, legacy_timing, notes, export_format = read_project(project)
             self.assertFalse(notes)
-            session.request_source(source, settings, legacy_timing)
+            session.format = 'TXT'
+            session.request_source(source, settings, legacy_timing, export_format)
             poll_until(session, lambda: session.import_job is None)
             self.assertEqual(session.get_settings().fps, expected)
+            self.assertEqual(session.format, 'APNG' if legacy else 'GIF')

@@ -72,10 +72,10 @@ def read_project(path):
         raise ValueError('Procedural scenes were removed. Open the original media instead.')
     if not isinstance(source, str):
         raise ValueError('The project source must be a media file path.')
-    return source, settings, 'timing_exact' not in data, notes
+    return source, settings, 'timing_exact' not in data, notes, data.get('export_format')
 
 
-def write_project(path, kind, source_path, settings, source):
+def write_project(path, kind, source_path, settings, source, export_format=None):
     path = Path(path)
     if source_path:
         original = Path(source_path)
@@ -89,6 +89,8 @@ def write_project(path, kind, source_path, settings, source):
         values[name] = float(values[name])
     data = dict(version=2, kind=kind, source=source_path, settings=values,
                 timing_exact=exact, use_source_fps=settings.fps is None)
+    if export_format is not None:
+        data['export_format'] = export_format
     with TemporaryDirectory(dir=path.parent) as folder:
         draft = Path(folder) / 'project.json'
         draft.write_text(json.dumps(data, indent=2), encoding='utf-8')
@@ -274,13 +276,13 @@ class Session:
         self.seek(0)
         self.refresh()
 
-    def request_source(self, path, settings=None, legacy=False):
+    def request_source(self, path, settings=None, legacy=False, export_format=None):
         if not path or self.closing:
             return
         self.running = False
         self.status = 'Opening media…'
         self.invalidate()
-        info = (path, settings, legacy)
+        info = (path, settings, legacy, export_format)
         if self.import_job:
             self.import_cancel.set()
             self.pending_import = info
@@ -296,7 +298,7 @@ class Session:
         self.exact = {'seconds': seconds, 'fps': fps}
 
     def accept_source(self, source, aspect, frame, has_audio):
-        path, settings, legacy = self.import_info
+        path, settings, legacy, export_format = self.import_info
         if self.source:
             self.source.close()
         self.source, self.aspect, self.path = source, aspect, path
@@ -309,8 +311,11 @@ class Session:
         self.source_info = source_description(source, *aspect)
         self.position = 0.
         self.formats = MEDIA_FORMATS if self.animated else ('PNG', 'TXT')
-        self.format = ('MP4' if self.video else 'APNG' if self.animated and source.animation.format == 'PNG'
-                       else 'GIF' if self.animated else 'PNG')
+        if export_format in self.formats:
+            self.format = export_format
+        else:
+            self.format = ('MP4' if self.video else 'APNG' if self.animated and source.animation.format == 'PNG'
+                           else 'GIF' if self.animated else 'PNG')
         fps, seconds = source_timing(source)
         if settings is None:
             self.settings['crop'] = ''

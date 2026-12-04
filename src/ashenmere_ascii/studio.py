@@ -248,8 +248,8 @@ class Studio(PreviewRenderer):
             rgb=src.frame(0); h,w=rgb.shape[:2]
             return src,*(src.original_size or (w,h)),rgb
         except Exception: src.close(); raise
-    def request_source(self,kind,path=None,settings=None,legacy_timing=False):
-        info=(kind,path,settings,legacy_timing)
+    def request_source(self,kind,path=None,settings=None,legacy_timing=False,export_format=None):
+        info=(kind,path,settings,legacy_timing,export_format)
         if self.import_job:
             self.import_cancel.set()
             self.pending_import=info
@@ -304,7 +304,7 @@ class Studio(PreviewRenderer):
                 for old in self.retired: old.close()
                 self.retired.clear()
             if self.import_job and self.import_job.done():
-                job=self.import_job; self.import_job=None; kind,path,settings,legacy_timing=self.import_info
+                job=self.import_job; self.import_job=None; kind,path,settings,legacy_timing,export_format=self.import_info
                 if self.pending_import is not None:
                     info,self.pending_import=self.pending_import,None
                     if not job.cancelled() and job.exception() is None: job.result()[0].close()
@@ -321,6 +321,8 @@ class Studio(PreviewRenderer):
                                 fps,seconds=source_timing(self.source)
                                 settings=dataclasses.replace(settings,fps=fps,seconds=seconds)
                         self.auto_canvas=False; self.quick_canvas.set('Custom'); self.apply(settings)
+                        if export_format in self.format_box['values']:
+                            self.format.set(export_format)
                 except Exception as e: self.status.set('Import failed: '+str(e)); self.refresh_output()
             if self.source and not self.import_job:
                 s=self.get_settings(); timing=playback_timing(self.source,s,self.format.get().lower()); loop=float(timing.duration)
@@ -358,16 +360,16 @@ class Studio(PreviewRenderer):
             s=self.get_settings()
             p=filedialog.asksaveasfilename(defaultextension='.json',filetypes=[(f'{APP_NAME} project','*.json')])
             if p:
-                write_project(p,self.kind,self.path,s,self.source)
+                write_project(p,self.kind,self.path,s,self.source,self.format.get())
                 self.status.set('Project saved')
         except (OSError,ValueError,tk.TclError) as e: messagebox.showerror('Save failed',str(e))
     def open_project(self):
         p=filedialog.askopenfilename(filetypes=[(f'{APP_NAME} project','*.json')])
         if p:
             try:
-                path,settings,legacy,notes=read_project(p)
+                path,settings,legacy,notes,export_format=read_project(p)
                 if notes and not messagebox.askokcancel('Project migration','\n'.join(notes)): return
-                self.request_source('Media',path,settings,legacy_timing=legacy)
+                self.request_source('Media',path,settings,legacy,export_format)
             except (OSError,ValueError,tk.TclError) as e: messagebox.showerror('Open failed',str(e))
     def copy_ascii(self): self.start_export(copy=True)
     def start_export(self,override=None,copy=False):

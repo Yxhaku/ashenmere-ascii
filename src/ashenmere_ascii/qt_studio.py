@@ -174,12 +174,13 @@ class StudioBridge(QObject):
         if not url.isLocalFile():
             return
         try:
-            path, settings, legacy, notes = read_project(url.toLocalFile())
+            path, settings, legacy, notes, export_format = read_project(url.toLocalFile())
+            project = path, settings, legacy, export_format
             if notes:
-                self.pending_project = path, settings, legacy
+                self.pending_project = project
                 self.migrationNeeded.emit('\n'.join(notes))
             else:
-                self.session.request_source(path, settings, legacy)
+                self.session.request_source(*project)
         except (OSError, ValueError) as error:
             self.session.status = f'Could not open project: {error}'
         self.publish()
@@ -196,7 +197,7 @@ class StudioBridge(QObject):
         s = self.session
         if s.source:
             try:
-                write_project(url.toLocalFile(), s.kind, s.path, s.get_settings(), s.source)
+                write_project(url.toLocalFile(), s.kind, s.path, s.get_settings(), s.source, s.format)
                 s.status = 'Project saved'
             except (OSError, ValueError) as error:
                 s.status = f'Could not save project: {error}'

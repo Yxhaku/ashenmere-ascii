@@ -23,9 +23,8 @@ jobs:
       - name: Check Python syntax
         run: python -m compileall -q src tests tools
       - name: Install test dependencies
-        run: >-
-          python -m pip install --only-binary=:all: -c requirements.txt
-          numpy opencv-python Pillow imageio-ffmpeg av
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
       - name: Run source tests
         run: >-
           python -B -m tools.run_capped --seconds 120 -- -B -m unittest -v
@@ -35,3 +34,12 @@ jobs:
           tests.test_studio.StudioTests.test_migration
           tests.test_studio.StudioTests.test_invalid_project
           tests.test_studio.StudioTests.test_project_save_keeps_existing_file_on_failure
+      - name: Smoke test Qt Quick and media export
+        env:
+          QT_QPA_PLATFORM: windows
+          QT_QUICK_BACKEND: software
+        run: >-
+          python -B -m tools.run_capped --seconds 120 -- -B -m unittest -v
+          tests.test_qt_studio.QtWorkspace.test_photo_workspace_crop_copy_and_export
+          tests.test_qt_studio.QtWorkspace.test_photo_project_restores_export_format
+          tests.test_qt_studio.QtWorkspace.test_short_cpu_mp4_export_keeps_audio

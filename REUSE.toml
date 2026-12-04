@@ -78,6 +78,15 @@ SPDX-FileCopyrightText = "2026 apextalyn"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
+path = [
+    "docs/screenshots/blue-marble-compare.png",
+    "docs/screenshots/blue-marble-detail.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 apextalyn"
+SPDX-License-Identifier = "CC-BY-4.0 AND LicenseRef-NASA-US-Public-Domain"
+
+[[annotations]]
 path = "src/ashenmere_ascii/assets/Inter.ttf"
 precedence = "closest"
 SPDX-FileCopyrightText = "2020 The Inter Project Authors"

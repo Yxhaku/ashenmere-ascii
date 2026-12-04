@@ -10,6 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import av
 import numpy as np
 from PIL import Image
 from PySide6.QtCore import QMetaObject, QObject, QPoint, Qt, QUrl
@@ -18,7 +19,7 @@ from PySide6.QtQuick import QQuickItem
 from PySide6.QtTest import QTest
 
 from ashenmere_ascii.qt_studio import load_window
-from .test_cfr import make_video
+from .test_cfr import make_video, packet_timing
 from .test_studio import fixture
 from .test_vfr import SOURCE_END, decoded, make_vfr
 
@@ -185,6 +186,56 @@ class QtWorkspace(unittest.TestCase):
             self.assertEqual(self.session.get_settings().width, columns * 10)
         self.bridge.reset()
         self.assertIn('2000 × 1000', self.session.summary)
+
+    def test_photo_project_restores_export_format(self):
+        image = self.folder / 'source.png'
+        Image.new('RGB', (160, 90), '#908070').save(image)
+        self.load(image)
+        self.bridge.select('format', 'TXT')
+        project = self.folder / 'project.json'
+        url = QUrl.fromLocalFile(str(project))
+        self.bridge.saveProject(url)
+        data = json.loads(project.read_text(encoding='utf-8'))
+        self.assertEqual(data.pop('export_format'), 'TXT')
+        self.bridge.select('format', 'PNG')
+        self.bridge.openProject(url)
+        self.until(lambda: self.session.import_job is None)
+        self.assertEqual(self.control('formatChoice').property('displayText'), 'TXT')
+
+        for invalid in ({}, {'export_format': 'MP4'}, {'export_format': 'PDF'}, {'export_format': ['TXT']}):
+            with self.subTest(invalid=invalid):
+                project.write_text(json.dumps(data | invalid), encoding='utf-8')
+                self.bridge.select('format', 'TXT')
+                self.bridge.openProject(url)
+                self.until(lambda: self.session.import_job is None)
+                self.assertEqual(self.session.status, 'Media ready')
+                self.assertEqual(self.control('formatChoice').property('displayText'), 'PNG')
+
+    def test_short_cpu_mp4_export_keeps_audio(self):
+        source = self.folder / 'source.mp4'
+        rate = Fraction(12)
+        make_video(source, rate, 12, audio=True)
+        self.load(source)
+        self.assertTrue(self.session.has_audio)
+        self.assertEqual(self.session.format, 'MP4')
+        self.bridge.select('canvas', 'Original size')
+        self.bridge.edit('columns', 32)
+        self.assertFalse(self.session.get_settings().hardware_encode)
+        self.assertTrue(self.control('exportButton').isEnabled())
+
+        output = self.folder / 'export.mp4'
+        self.bridge.exportTo(QUrl.fromLocalFile(str(output)))
+        self.until(lambda: not self.session.busy, timeout=30)
+        self.assertTrue(self.session.status.startswith('Saved export.mp4'), self.session.status)
+        self.assertEqual(self.session.encoder, 'CPU / libx264')
+        self.assertEqual(packet_timing(output), [(index / rate, 1 / rate) for index in range(12)])
+        with av.open(str(output)) as result:
+            self.assertEqual(result.streams.video[0].codec_context.name, 'h264')
+            self.assertEqual(len(result.streams.audio), 1)
+            self.assertEqual(result.streams.audio[0].codec_context.name, 'aac')
+            audio = list(result.decode(audio=0))
+            self.assertGreaterEqual(sum(frame.samples for frame in audio), 46080)
+            self.assertTrue(any(np.max(np.abs(frame.to_ndarray())) > .01 for frame in audio))
 
     def test_import_does_not_replace_active_export_status(self):
         first, second = (self.folder / name for name in ('first.png', 'second.png'))

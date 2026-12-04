@@ -92,11 +92,12 @@ class StudioTests(unittest.TestCase):
                 write_project(project, 'Media', source, replace(self.s, fps=20), None)
         self.assertEqual(project.read_bytes(), previous)
         self.assertEqual(set(self.p.iterdir()), {project, self.media})
-        path, settings, legacy, notes = read_project(project)
+        path, settings, legacy, notes, export_format = read_project(project)
         self.assertEqual(path, source)
         self.assertEqual(settings, self.s)
         self.assertFalse(legacy)
         self.assertEqual(notes, [])
+        self.assertIsNone(export_format)
 
     def test_removed_demos(self):
         with self.assertRaisesRegex(ValueError,'removed'): Source('Iris')
