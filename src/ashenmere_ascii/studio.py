@@ -1,4 +1,4 @@
-"""Legacy Tk workspace."""
+"""Legacy Tkinter workspace. Not shipped in builds (excluded in BUILD-WINDOWS.bat); kept for tests and tools/gpu_trial.py. Supported UI: qt_studio.py."""
 import time, threading, queue, dataclasses, math
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
@@ -11,7 +11,7 @@ from .session import read_project, write_project
 from .studio_timing import rational
 
 from .workspace import (
-    APP_NAME, QUICK_CANVASES, TIMING_FIELDS, PreviewRenderer, auto_size,
+    APP_NAME, QUICK_CANVASES, TIMING_FIELDS, PreviewRenderer,
     sharp_size, source_description, source_size, source_timing,
     startup_settings, timing_number,
 )

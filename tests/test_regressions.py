@@ -6,8 +6,8 @@ from fractions import Fraction
 from unittest.mock import patch
 import numpy as np
 from PIL import Image
-from ashenmere_ascii.studio_engine import Settings, Source, Renderer, export, export_plan, frame_count, frame_index, gif_palette
-from ashenmere_ascii.studio import startup_settings, auto_size
+from ashenmere_ascii.studio_engine import Source, Renderer, export, export_plan, frame_count, frame_index, gif_palette
+from ashenmere_ascii.workspace import startup_settings, auto_size
 from .test_studio import fixture
 
 class RegressionTests(unittest.TestCase):
@@ -94,7 +94,7 @@ class RegressionTests(unittest.TestCase):
         with Image.open(png) as im: np.testing.assert_array_equal(np.asarray(im),np.asarray(r.render(a)))
         self.assertEqual(txt.read_text(),r.text(a))
     def test_native_size_and_fps(self):
-        from ashenmere_ascii.studio import source_size, source_timing
+        from ashenmere_ascii.workspace import source_size, source_timing
         self.assertEqual(source_size(640,640),(640,640)); self.assertEqual(source_size(3840,2160),(3840,2160))
         self.assertEqual(source_size(1,20),(1,20))
         src=Source(path=self.media); self.assertEqual(source_timing(src),(None,Fraction(4,5))); src.close()

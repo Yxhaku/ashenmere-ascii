@@ -14,7 +14,8 @@ import numpy as np
 from PIL import Image
 
 from ashenmere_ascii import studio_engine as engine
-from ashenmere_ascii.studio import Studio, sharp_size
+from ashenmere_ascii.studio import Studio
+from ashenmere_ascii.workspace import sharp_size
 from ashenmere_ascii.studio_encoding import Encoder, probe_hardware
 from ashenmere_ascii.studio_engine import Settings, Source, export
 from .test_cfr import make_video

@@ -51,10 +51,10 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(p.read_bytes(),b'old')
         with self.assertRaises(ValueError): Renderer(replace(self.s,columns=0))
     def test_natural_default(self):
-        from ashenmere_ascii.studio import startup_settings
+        from ashenmere_ascii.workspace import startup_settings
         s=startup_settings(); self.assertEqual((s.columns,s.font_ratio,s.luminance),(200,.7,1)); self.assertEqual((s.brightness,s.contrast,s.gamma,s.saturation),(0,1,1,1)); self.assertFalse(hasattr(s,'method'))
     def test_portrait_export(self):
-        from ashenmere_ascii.studio import startup_settings, QUICK_CANVASES
+        from ashenmere_ascii.workspace import startup_settings, QUICK_CANVASES
         s=startup_settings(); w,h=QUICK_CANVASES['Portrait Full HD (1080 × 1920)']; replace(s,width=w,height=h).validate()
         s=replace(s,width=360,height=640,seconds=.3,fps=10)
         p=export(self.p/'portrait.png','Media',self.media,s,'apng')

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from ashenmere_ascii.studio import source_timing
+from ashenmere_ascii.workspace import source_timing
 from ashenmere_ascii.studio_encoding import Encoder, probe_hardware, software_encoder
 from ashenmere_ascii.studio_engine import Settings, Source, export, plan_timing
 
